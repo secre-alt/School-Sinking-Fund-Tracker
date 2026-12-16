@@ -27,7 +27,11 @@ It provides real-time tracking, reporting, and management tools for school admin
 - **Real-time Balance Tracking** – Automatically monitor running balances per student  
 - **Fund Category Organization** – Categorize contributions (e.g., *Building Maintenance, Equipment, School Events, Scholarships*)  
 - **Search & Filter** – Quickly find students and filter by categories  
-- **Category Breakdown** – Totals per category with bars that filter the records  
+- **Category Breakdown** – Money left in each category  
+- **Class List and Batch Entry** – Record one payment for many students  
+- **Payment Status** – Set a target per category and see who has not paid  
+- **Expenses and Report** – Track spending and print a fund summary  
+- **Backup** – Download and restore records, or export CSV  
 
 ---
 

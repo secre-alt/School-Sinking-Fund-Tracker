@@ -1,156 +1,97 @@
 <template>
   <div class="flex min-h-screen flex-col">
-    <Header @add="openAdd" />
+    <Header @add="openAdd" @batch="openBatch" />
 
-    <main class="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <FundSummary
-        :total="total"
-        :student-count="students.length"
-        :contributions="ledger"
-        :selected="category"
-        @select="selectCategory"
-      />
+    <p v-if="storageWarning" role="alert" class="border-b border-danger bg-red-50 px-4 py-3 text-center text-sm text-danger">{{ storageWarning }}</p>
 
-      <section aria-label="Records and students" class="min-w-0">
-        <div role="group" aria-label="View" class="mb-4 flex gap-6 border-b border-rule">
+    <main class="mx-auto grid w-full max-w-6xl content-start gap-6 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+      <FundSummary :selected="category" @select="selectCategory" />
+
+      <div class="min-w-0">
+        <nav aria-label="Sections" class="mb-4 flex gap-5 overflow-x-auto border-b border-rule sm:gap-6">
           <button
             v-for="tab in tabs"
             :key="tab.id"
             type="button"
-            class="-mb-px min-h-[44px] border-b-2 text-sm font-medium"
+            class="min-h-[44px] shrink-0 border-b-2 text-sm font-medium"
             :class="view === tab.id ? 'border-navy text-ink' : 'border-transparent text-muted hover:text-ink'"
-            :aria-pressed="view === tab.id"
+            :aria-current="view === tab.id ? 'page' : undefined"
             @click="view = tab.id"
           >
             {{ tab.label }}
           </button>
-        </div>
+        </nav>
 
-        <!-- v-show keeps search, sort and page when switching views -->
-        <StudentContributions
+        <!-- v-show keeps search, sort and page when switching sections -->
+        <RecordsView
           v-show="view === 'records'"
           v-model:category="category"
-          :contributions="ledger"
-          :fund-categories="fundCategories"
-          @add-contribution="openAdd"
-          @edit-contribution="editContribution"
+          @add="openAdd"
           @add-funds="addFunds"
-          @delete-contribution="pendingDelete = $event"
+          @edit="editContribution"
         />
-        <StudentBalances v-show="view === 'students'" :contributions="ledger" @show-student-history="selectedStudent = $event" />
-      </section>
+        <StudentsView v-show="view === 'students'" @history="selectedStudent = $event" @batch="openBatch" />
+        <ExpensesView v-show="view === 'expenses'" />
+        <SettingsView v-show="view === 'settings'" />
+      </div>
     </main>
 
     <Footer />
 
-    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4">
       <p v-if="toast" class="rounded bg-ink px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
+      <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-ink px-4 py-1 text-sm text-white shadow-lg">
+        <p class="min-w-0 break-words py-1">{{ undo.message }}</p>
+        <button type="button" class="min-h-[44px] shrink-0 px-2 font-semibold underline" @click="undo.run()">Undo</button>
+      </div>
     </div>
 
-    <AddEditContributionModal
-      :show="showForm"
-      :editing-contribution="editing"
-      :contribution="current"
-      :fund-categories="fundCategories"
-      :students="students"
-      @close="showForm = false"
-      @save="saveContribution"
-      @add-category="addCategory"
-    />
-    <DeleteConfirmationModal :contribution="pendingDelete" @close="pendingDelete = null" @confirm="deleteContribution" />
-    <StudentHistoryModal
-      :show="!!selectedStudent"
-      :student="selectedStudent"
-      :contributions="ledger"
-      @close="selectedStudent = ''"
-    />
+    <ContributionForm :show="showForm" :contribution="current" @close="showForm = false" />
+    <BatchForm :show="showBatch" :initial-category="category" @close="showBatch = false" />
+    <StudentHistoryModal :show="!!selectedStudent" :student="selectedStudent" @close="selectedStudent = ''" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Header from './components/Header.vue';
 import Footer from './components/Footer.vue';
 import FundSummary from './components/FundSummary.vue';
-import StudentContributions from './components/StudentContributions.vue';
-import StudentBalances from './components/StudentBalances.vue';
-import AddEditContributionModal from './components/AddEditContributionModal.vue';
+import RecordsView from './components/RecordsView.vue';
+import StudentsView from './components/StudentsView.vue';
+import ExpensesView from './components/ExpensesView.vue';
+import SettingsView from './components/SettingsView.vue';
+import ContributionForm from './components/ContributionForm.vue';
+import BatchForm from './components/BatchForm.vue';
 import StudentHistoryModal from './components/StudentHistoryModal.vue';
-import DeleteConfirmationModal from './components/DeleteConfirmationModal.vue';
+import { categories, storageWarning, toast, undos } from './store';
 import { today } from './utils/formatters';
 
-const load = (key, fallback) => JSON.parse(localStorage.getItem(key)) || fallback;
-
-const contributions = ref(load('contributions', []).map((c) => ({ ...c, amount: Number(c.amount) })));
-const fundCategories = ref(load('fundCategories', ['Building Maintenance', 'Equipment', 'School Events']));
-
-const tabs = [{ id: 'records', label: 'Records' }, { id: 'students', label: 'Students' }];
+const tabs = [
+  { id: 'records', label: 'Records' },
+  { id: 'students', label: 'Students' },
+  { id: 'expenses', label: 'Expenses' },
+  { id: 'settings', label: 'Settings' }
+];
 const view = ref('records');
 const category = ref('');
 const showForm = ref(false);
-const editing = ref(false);
+const showBatch = ref(false);
 const current = ref(null);
-const pendingDelete = ref(null);
 const selectedStudent = ref('');
-const toast = ref('');
-let toastTimer;
+const undo = computed(() => undos.value.at(-1));
 
-// Balances are worked out from the entries, so edits and deletes can't leave them out of date.
-const ledger = computed(() => {
-  const balances = {};
-  return [...contributions.value]
-    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-    .map((c) => {
-      balances[c.studentName] = (balances[c.studentName] || 0) + c.amount;
-      return { ...c, balance: balances[c.studentName] };
-    });
-});
-const total = computed(() => contributions.value.reduce((sum, c) => sum + c.amount, 0));
-const students = computed(() => [...new Set(contributions.value.map((c) => c.studentName))].sort());
+// A renamed or removed category must not stay selected as a filter.
+watch(categories, (names) => { if (category.value && !names.includes(category.value)) category.value = ''; });
 
-const notify = (message) => {
-  toast.value = message;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.value = ''; }, 3000);
-};
-const persist = () => localStorage.setItem('contributions', JSON.stringify(contributions.value));
-
-const openForm = (entry, isEdit = false) => {
+const openForm = (entry) => {
   current.value = entry;
-  editing.value = isEdit;
   showForm.value = true;
 };
 const openAdd = () => openForm(null);
+const openBatch = () => { showBatch.value = true; };
 const addFunds = ({ studentName, fundCategory }) => openForm({ studentName, fundCategory, amount: '', date: today() });
-const editContribution = (entry) => openForm(entry, true);
-
-const saveContribution = ({ balance, ...data }) => {
-  if (editing.value) {
-    const index = contributions.value.findIndex((c) => c.id === data.id);
-    if (index !== -1) contributions.value[index] = data;
-    notify('Changes saved');
-  } else {
-    contributions.value.push({ ...data, id: Date.now().toString() });
-    notify(`Added contribution for ${data.studentName}`);
-  }
-  persist();
-  showForm.value = false;
-};
-
-const deleteContribution = () => {
-  contributions.value = contributions.value.filter((c) => c.id !== pendingDelete.value.id);
-  persist();
-  pendingDelete.value = null;
-  notify('Contribution deleted');
-};
-
-const addCategory = (name) => {
-  if (!fundCategories.value.includes(name)) {
-    fundCategories.value.push(name);
-    localStorage.setItem('fundCategories', JSON.stringify(fundCategories.value));
-  }
-};
-
+const editContribution = (entry) => openForm(entry);
 const selectCategory = (name) => {
   category.value = name;
   view.value = 'records';

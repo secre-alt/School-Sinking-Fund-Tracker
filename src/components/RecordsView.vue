@@ -9,7 +9,7 @@
         <span class="sr-only">Category</span>
         <select :value="category" class="field sm:w-60" @change="$emit('update:category', $event.target.value)">
           <option value="">All categories</option>
-          <option v-for="name in fundCategories" :key="name" :value="name">{{ name }}</option>
+          <option v-for="name in categories" :key="name" :value="name">{{ name }}</option>
         </select>
       </label>
     </div>
@@ -20,18 +20,18 @@
       :sort-column="sortColumn"
       :sort-direction="sortDirection"
       @sort="sortBy"
-      @edit-contribution="$emit('edit-contribution', $event)"
+      @edit-contribution="$emit('edit', $event)"
       @add-funds="$emit('add-funds', $event)"
-      @delete-contribution="$emit('delete-contribution', $event)"
+      @delete-contribution="deleteContribution"
     />
 
     <div v-else class="border-t border-ink py-12 text-center">
-      <p class="font-semibold">{{ contributions.length ? 'No matching records' : 'No contributions yet' }}</p>
+      <p class="font-semibold">{{ ledger.length ? 'No matching records' : 'No contributions yet' }}</p>
       <p class="mb-4 mt-1 text-muted">
-        {{ contributions.length ? 'Try another name or category.' : 'Record the first payment to start the fund.' }}
+        {{ ledger.length ? 'Try another name or category.' : 'Record the first payment to start the fund.' }}
       </p>
-      <button v-if="contributions.length" type="button" class="btn-secondary" @click="clearFilters">Clear filters</button>
-      <button v-else type="button" class="btn-primary" @click="$emit('add-contribution')">Add contribution</button>
+      <button v-if="ledger.length" type="button" class="btn-secondary" @click="clearFilters">Clear filters</button>
+      <button v-else type="button" class="btn-primary" @click="$emit('add')">Add contribution</button>
     </div>
 
     <div v-if="filtered.length" class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
@@ -54,9 +54,10 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import ContributionTable from './ContributionTable.vue';
+import { categories, deleteContribution, ledger } from '../store';
 
-const props = defineProps({ contributions: Array, fundCategories: Array, category: String });
-const emit = defineEmits(['update:category', 'add-contribution', 'edit-contribution', 'add-funds', 'delete-contribution']);
+const props = defineProps({ category: String });
+const emit = defineEmits(['update:category', 'add', 'edit', 'add-funds']);
 
 const search = ref('');
 const sortColumn = ref('date');
@@ -68,7 +69,7 @@ const filtered = computed(() => {
   const query = search.value.trim().toLowerCase();
   const direction = sortDirection.value === 'asc' ? 1 : -1;
   const key = sortColumn.value;
-  return props.contributions
+  return ledger.value
     .filter((c) => (!query || c.studentName.toLowerCase().includes(query)) && (!props.category || c.fundCategory === props.category))
     .sort((a, b) => (a[key] < b[key] ? -direction : a[key] > b[key] ? direction : 0));
 });
