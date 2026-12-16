@@ -15,17 +15,14 @@ export default defineConfig({
         'favicon.svg',
         'favicon.ico',
         'robots.txt',
-        'apple-touch-icon.png',
-        // Cache fonts for offline
-        'fonts/*.woff2',
-        'fonts/*.ttf'
+        'apple-touch-icon.png'
       ],
       manifest: {
         name: 'School Sinking Fund Tracker',
         short_name: 'SFund Tracker',
         description: 'A simple and effective system for managing student contributions. Works offline!',
-        theme_color: '#5a5bd8',
-        background_color: '#5a5bd8',
+        theme_color: '#1e3a5f',
+        background_color: '#1e3a5f',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
@@ -37,12 +34,12 @@ export default defineConfig({
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: 'icons/S-512x512.png',
             sizes: '512x512',
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: 'icons/S-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable'
@@ -50,6 +47,7 @@ export default defineConfig({
         ]
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         runtimeCaching: [
           {
             // Cache fonts (Google Fonts or self-hosted)

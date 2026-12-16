@@ -27,7 +27,11 @@ It provides real-time tracking, reporting, and management tools for school admin
 - **Real-time Balance Tracking** – Automatically monitor running balances per student  
 - **Fund Category Organization** – Categorize contributions (e.g., *Building Maintenance, Equipment, School Events, Scholarships*)  
 - **Search & Filter** – Quickly find students and filter by categories  
-- **Data Visualization** – Interactive pie charts showing fund distribution  
+- **Category Breakdown** – Money left in each category  
+- **Class List and Batch Entry** – Record one payment for many students  
+- **Payment Status** – Set a target per category and see who has not paid  
+- **Expenses and Report** – Track spending and print a fund summary  
+- **Backup** – Download and restore records, or export CSV  
 
 ---
 
@@ -44,7 +48,7 @@ It provides real-time tracking, reporting, and management tools for school admin
 - **Intuitive Interface** – Clean and modern design powered by Tailwind CSS  
 - **Interactive Modals** – Smooth add/edit contribution forms  
 - **Smart Pagination** – Adjustable entries per page  
-- **Action Popovers** – Info icons with detailed contribution actions  
+- **Row Actions** – Add, edit or delete directly from each record  
 
 ---
 

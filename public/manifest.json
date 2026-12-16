@@ -4,8 +4,8 @@
   "description": "Track school sinking fund contributions easily.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#5a5bd8",
-  "theme_color": "#5a5bd8",
+  "background_color": "#1e3a5f",
+  "theme_color": "#1e3a5f",
   "icons": [
     {
       "src": "/icons/S-192x192.png",

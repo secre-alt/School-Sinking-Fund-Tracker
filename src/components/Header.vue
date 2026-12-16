@@ -1,86 +1,32 @@
 <template>
-  <header class="bg-indigo-600 text-white shadow-lg relative">
-    <div class="container mx-auto px-4 py-3">
-      <div class="flex items-center justify-between">
-        <!-- Left: Logo + Title -->
-        <div class="flex items-center space-x-2">
-          <!-- App Logo -->
-          <img 
-            src="/icons/S-192x192.png" 
-            alt="App Logo" 
-            class="w-10 h-10 rounded-lg border-t-2 border-indigo-300 shadow-md transition cursor-pointer"
-          />
-
-          <div>
-            <h1 class="text-[22px] font-bold">Fund Tracker</h1>            
-          </div>
-        </div>
-
-        <!-- Right: Info Button -->
-        <button
-          type="button"
-          @click="showInfo = true"
-          class="w-8 h-8 flex items-center justify-center rounded-full border border-white/60 hover:bg-white/20"
-        >
-          <i data-feather="info" class="w-6 h-6"></i>
+  <header class="border-b border-rule">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <img src="/icons/S-192x192.png" alt="" class="h-8 w-8 rounded" />
+        <h1 class="truncate text-base font-semibold"><span class="hidden sm:inline">School </span>Sinking Fund</h1>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" class="link !px-1" @click="showInfo = true">About</button>
+        <button type="button" class="btn-secondary !px-3" @click="$emit('batch')">
+          <span class="sm:hidden">Batch</span><span class="hidden sm:inline">Record for many</span>
+        </button>
+        <button type="button" class="btn-primary" @click="$emit('add')">
+          Add<span class="hidden sm:inline">&nbsp;contribution</span>
         </button>
       </div>
     </div>
 
-    <!-- Info Modal -->
-    <div
-      v-if="showInfo"
-      class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 px-4 sm:px-5"
-    >
-      <div class="bg-white rounded-lg shadow-lg p-6 max-w-md w-full relative">        
-        <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-indigo-700">
-          About Fund Tracker
-        </h3>
-        <button
-          @click="showInfo = false"
-          class="text-indigo-400 hover:text-indigo-500"
-        >
-          <i data-feather="x"></i>
-        </button>
-      </div>
-            
-        <p class="text-gray-600 mb-4">
-          This application helps you track student contributions, monitor
-          balances, and maintain transparent financial records.
-        </p>
-       
-      </div>
-    </div>
+    <BaseDialog :show="showInfo" title="About" @close="showInfo = false">
+      <p class="mb-3 text-muted">Record student contributions and expenses, see who has paid and keep the fund's records clear.</p>
+      <p class="text-muted">Your records are saved only in this browser. Download a backup from Settings regularly.</p>
+    </BaseDialog>
   </header>
 </template>
 
-<script>
-export default {
-  name: "Header",
-  data() {
-    return {
-      showInfo: false
-    }
-  },
-  methods: {
-    toggleDarkMode() {
-      document.documentElement.classList.toggle("dark")
-      if (document.documentElement.classList.contains("dark")) {
-        localStorage.setItem("theme", "dark")
-      } else {
-        localStorage.setItem("theme", "light")
-      }
-    }
-  },
-  mounted() {
-    if (localStorage.getItem("theme") === "dark") {
-      document.documentElement.classList.add("dark")
-    }
-    // Replace feather icons
-    if (window.feather) {
-      window.feather.replace()
-    }
-  }
-}
+<script setup>
+import { ref } from 'vue';
+import BaseDialog from './BaseDialog.vue';
+
+defineEmits(['add', 'batch']);
+const showInfo = ref(false);
 </script>
