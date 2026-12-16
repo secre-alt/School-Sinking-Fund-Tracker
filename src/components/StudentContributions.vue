@@ -1,262 +1,97 @@
 <template>
-    <section class="mb-12">
-        <div class="bg-white rounded-xl shadow-md p-6">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-xl font-semibold text-gray-800">Student Contributions</h2>
-                <div class="flex gap-2">
-                    <button @click="$emit('add-contribution')" class="bg-indigo-600 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg font-medium flex items-center 
-                    gap-1 sm:gap-2 hover:bg-indigo-700 transition text-sm sm:text-base w-full xs:w-auto justify-center">
-                        <i data-feather="plus" class="w-8 h-8 sm:w-7 sm:h-7"></i>
-                      <span class="hidden sm:inline">Add Contribution</span>
-                    </button>
-                </div>
-            </div>
+  <div>
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row">
+      <label class="flex-1">
+        <span class="sr-only">Search students</span>
+        <input v-model="search" type="search" placeholder="Search students" class="field" />
+      </label>
+      <label>
+        <span class="sr-only">Category</span>
+        <select :value="category" class="field sm:w-60" @change="$emit('update:category', $event.target.value)">
+          <option value="">All categories</option>
+          <option v-for="name in fundCategories" :key="name" :value="name">{{ name }}</option>
+        </select>
+      </label>
+    </div>
 
-            <!-- Controls Section -->
-            <div class="mb-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
-                <!-- Show Entries Dropdown -->
-                <div class="flex items-center gap-2">
-                    <label for="show-entries" class="text-sm text-gray-600">Show</label>
-                    <select 
-                        v-model="perPage" 
-                        id="show-entries" 
-                        class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        @change="resetToFirstPage"
-                    >
-                        <option value="5">5</option>
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                        <option value="-1">All</option>
-                    </select>
-                    <span class="text-sm text-gray-600">entries</span>
-                </div>
+    <ContributionTable
+      v-if="filtered.length"
+      :contributions="paginated"
+      :sort-column="sortColumn"
+      :sort-direction="sortDirection"
+      @sort="sortBy"
+      @edit-contribution="$emit('edit-contribution', $event)"
+      @add-funds="$emit('add-funds', $event)"
+      @delete-contribution="$emit('delete-contribution', $event)"
+    />
 
-                <!-- Search and Filter -->
-                <div class="flex flex-col sm:flex-row gap-4 flex-grow sm:justify-end">
-                    <div class="relative flex-grow sm:max-w-xs">
-                        <input v-model="searchQuery" type="text" placeholder="Search students..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                        <i data-feather="search" class="absolute left-3 top-2.5 text-gray-400"></i>
-                    </div>
-                    <select v-model="filterCategory" class="border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">All Categories</option>
-                        <option v-for="category in fundCategories" :value="category">{{ category }}</option>
-                    </select>
-                </div>
-            </div>
+    <div v-else class="border-t border-ink py-12 text-center">
+      <p class="font-semibold">{{ contributions.length ? 'No matching records' : 'No contributions yet' }}</p>
+      <p class="mb-4 mt-1 text-muted">
+        {{ contributions.length ? 'Try another name or category.' : 'Record the first payment to start the fund.' }}
+      </p>
+      <button v-if="contributions.length" type="button" class="btn-secondary" @click="clearFilters">Clear filters</button>
+      <button v-else type="button" class="btn-primary" @click="$emit('add-contribution')">Add contribution</button>
+    </div>
 
-            <!-- Table Info
-            <div class="mb-4 text-sm text-gray-600">
-                Showing {{ paginationStart }} to {{ paginationEnd }} of {{ filteredContributions.length }} entries
-                <span v-if="filteredContributions.length !== contributions.length">
-                    (filtered from {{ contributions.length }} total entries)
-                </span>
-            </div> -->
-
-            <ContributionTable 
-                :contributions="paginatedContributions"
-                :fund-categories="fundCategories"
-                :search-query="searchQuery"
-                :filter-category="filterCategory"
-                :sort-column="sortColumn"
-                :sort-direction="sortDirection"
-                @edit-contribution="$emit('edit-contribution', $event)"
-                @add-funds="$emit('add-funds', $event)"
-                @delete-contribution="$emit('delete-contribution', $event)"
-                @update:sortColumn="sortColumn = $event"
-                @update:sortDirection="sortDirection = $event"
-            />
-
-            <!-- Pagination Controls -->
-            <div class="flex flex-col sm:flex-row items-center justify-between mt-4 gap-4">
-                <div class="text-sm text-gray-600">
-                    Showing {{ paginationStart }} to {{ paginationEnd }} of {{ filteredContributions.length }} entries
-                </div>
-                
-                <div class="flex gap-2">
-                    <!-- Previous Button -->
-                    <button 
-                        @click="previousPage" 
-                        :disabled="currentPage === 1"
-                        class="px-3 py-2 border rounded-lg text-sm font-medium transition"
-                        :class="currentPage === 1 
-                            ? 'text-gray-400 cursor-not-allowed' 
-                            : 'text-gray-700 hover:bg-gray-50'"
-                    >
-                        Previous
-                    </button>
-
-                    <!-- Page Numbers -->
-                    <div class="flex gap-1">
-                        <button 
-                            v-for="page in visiblePages" 
-                            :key="page"
-                            @click="goToPage(page)"
-                            class="px-3 py-2 border rounded-lg text-sm font-medium transition min-w-[40px]"
-                            :class="page === currentPage 
-                                ? 'bg-indigo-600 text-white border-indigo-600' 
-                                : 'text-gray-700 hover:bg-gray-50'"
-                        >
-                            {{ page }}
-                        </button>
-                        
-                        <span v-if="showEllipsis" class="px-2 py-2 text-gray-500">...</span>
-                    </div>
-
-                    <!-- Next Button -->
-                    <button 
-                        @click="nextPage" 
-                        :disabled="currentPage === totalPages"
-                        class="px-3 py-2 border rounded-lg text-sm font-medium transition"
-                        :class="currentPage === totalPages 
-                            ? 'text-gray-400 cursor-not-allowed' 
-                            : 'text-gray-700 hover:bg-gray-50'"
-                    >
-                        Next
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
+    <div v-if="filtered.length" class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+      <label class="flex items-center gap-2">
+        Rows
+        <select v-model.number="perPage" class="field !w-24">
+          <option v-for="n in [10, 25, 50, 100]" :key="n" :value="n">{{ n }}</option>
+          <option :value="-1">All</option>
+        </select>
+      </label>
+      <span aria-live="polite">{{ rangeStart }}–{{ rangeEnd }} of {{ filtered.length }}</span>
+      <div class="flex gap-2">
+        <button type="button" class="btn-secondary" :disabled="page === 1" @click="currentPage = page - 1">Previous</button>
+        <button type="button" class="btn-secondary" :disabled="page === totalPages" @click="currentPage = page + 1">Next</button>
+      </div>
+    </div>
+  </div>
 </template>
 
-<script>
+<script setup>
+import { computed, ref, watch } from 'vue';
 import ContributionTable from './ContributionTable.vue';
 
-export default {
-    name: 'StudentContributions',
-    components: { ContributionTable },
-    props: {
-        contributions: Array,
-        fundCategories: Array
-    },
-    emits: ['add-contribution', 'edit-contribution', 'add-funds', 'delete-contribution'],
-    data() {
-        return {
-            searchQuery: '',
-            filterCategory: '',
-            sortColumn: 'date',
-            sortDirection: 'desc',
-            perPage: 5,
-            currentPage: 1
-        };
-    },
-    computed: {
-        filteredContributions() {
-            let result = [...this.contributions];
-            
-            // Filter by search query
-            if (this.searchQuery) {
-                const query = this.searchQuery.toLowerCase();
-                result = result.filter(c => 
-                    c.studentName.toLowerCase().includes(query)
-                );
-            }
-            
-            // Filter by category
-            if (this.filterCategory) {
-                result = result.filter(c => c.fundCategory === this.filterCategory);
-            }
-            
-            // Sort
-            if (this.sortColumn) {
-                result.sort((a, b) => {
-                    if (a[this.sortColumn] < b[this.sortColumn]) {
-                        return this.sortDirection === 'asc' ? -1 : 1;
-                    }
-                    if (a[this.sortColumn] > b[this.sortColumn]) {
-                        return this.sortDirection === 'asc' ? 1 : -1;
-                    }
-                    return 0;
-                });
-            }
-            
-            return result;
-        },
-        
-        totalPages() {
-            if (this.perPage === -1) return 1;
-            return Math.ceil(this.filteredContributions.length / this.perPage);
-        },
-        
-        paginatedContributions() {
-            if (this.perPage === -1) {
-                return this.filteredContributions;
-            }
-            
-            const startIndex = (this.currentPage - 1) * this.perPage;
-            const endIndex = startIndex + this.perPage;
-            return this.filteredContributions.slice(startIndex, endIndex);
-        },
-        
-        paginationStart() {
-            if (this.filteredContributions.length === 0) return 0;
-            if (this.perPage === -1) return 1;
-            return (this.currentPage - 1) * this.perPage + 1;
-        },
-        
-        paginationEnd() {
-            if (this.filteredContributions.length === 0) return 0;
-            if (this.perPage === -1) return this.filteredContributions.length;
-            return Math.min(this.currentPage * this.perPage, this.filteredContributions.length);
-        },
-        
-        visiblePages() {
-            const pages = [];
-            const maxVisiblePages = 5;
-            
-            let startPage = Math.max(1, this.currentPage - Math.floor(maxVisiblePages / 2));
-            let endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
-            
-            // Adjust start page if we're near the end
-            if (endPage - startPage + 1 < maxVisiblePages) {
-                startPage = Math.max(1, endPage - maxVisiblePages + 1);
-            }
-            
-            for (let i = startPage; i <= endPage; i++) {
-                pages.push(i);
-            }
-            
-            return pages;
-        },
-        
-        showEllipsis() {
-            return this.totalPages > this.visiblePages.length && 
-                   Math.max(...this.visiblePages) < this.totalPages;
-        }
-    },
-    watch: {
-        searchQuery() {
-            this.resetToFirstPage();
-        },
-        filterCategory() {
-            this.resetToFirstPage();
-        },
-        perPage() {
-            this.resetToFirstPage();
-        }
-    },
-    methods: {
-        resetToFirstPage() {
-            this.currentPage = 1;
-        },
-        
-        previousPage() {
-            if (this.currentPage > 1) {
-                this.currentPage--;
-            }
-        },
-        
-        nextPage() {
-            if (this.currentPage < this.totalPages) {
-                this.currentPage++;
-            }
-        },
-        
-        goToPage(page) {
-            this.currentPage = page;
-        }
-    }
-}
+const props = defineProps({ contributions: Array, fundCategories: Array, category: String });
+const emit = defineEmits(['update:category', 'add-contribution', 'edit-contribution', 'add-funds', 'delete-contribution']);
+
+const search = ref('');
+const sortColumn = ref('date');
+const sortDirection = ref('desc');
+const perPage = ref(10);
+const currentPage = ref(1);
+
+const filtered = computed(() => {
+  const query = search.value.trim().toLowerCase();
+  const direction = sortDirection.value === 'asc' ? 1 : -1;
+  const key = sortColumn.value;
+  return props.contributions
+    .filter((c) => (!query || c.studentName.toLowerCase().includes(query)) && (!props.category || c.fundCategory === props.category))
+    .sort((a, b) => (a[key] < b[key] ? -direction : a[key] > b[key] ? direction : 0));
+});
+
+const totalPages = computed(() => (perPage.value === -1 ? 1 : Math.max(1, Math.ceil(filtered.value.length / perPage.value))));
+// Clamp so deleting the last row on a page doesn't leave an empty page.
+const page = computed(() => Math.min(currentPage.value, totalPages.value));
+const rangeStart = computed(() => (perPage.value === -1 ? 1 : (page.value - 1) * perPage.value + 1));
+const rangeEnd = computed(() => (perPage.value === -1 ? filtered.value.length : Math.min(page.value * perPage.value, filtered.value.length)));
+const paginated = computed(() => filtered.value.slice(rangeStart.value - 1, rangeEnd.value));
+
+watch([search, () => props.category, perPage], () => { currentPage.value = 1; });
+
+const sortBy = (column) => {
+  if (sortColumn.value === column) {
+    sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortColumn.value = column;
+    sortDirection.value = 'asc';
+  }
+};
+const clearFilters = () => {
+  search.value = '';
+  emit('update:category', '');
+};
 </script>

@@ -1,36 +1,16 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import feather from 'feather-icons'
 
-// Global CSS
+import '@fontsource/ibm-plex-sans/400.css'
+import '@fontsource/ibm-plex-sans/500.css'
+import '@fontsource/ibm-plex-sans/600.css'
 import './assets/main.css'
-import './assets/fonts.css'
 
-// JS Libraries
-import Chart from 'chart.js/auto'
-import Swal from 'sweetalert2'
-
-// Make them available globally
-window.Chart = Chart
-window.Swal = Swal
-
-// Create and mount app
-const app = createApp(App)
-app.mount('#app')
-
-// Feather icons setup
-if (typeof feather !== 'undefined') {
-  feather.replace()
-  const observer = new MutationObserver(() => feather.replace())
-  observer.observe(document.body, { childList: true, subtree: true })
-}
+createApp(App).mount('#app')
 
 // Service worker for PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').then(
-      (reg) => console.log('✅ Service Worker registered', reg),
-      (err) => console.log('❌ Service Worker failed', err)
-    )
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service Worker failed', err))
   })
 }

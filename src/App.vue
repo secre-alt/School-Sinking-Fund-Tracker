@@ -1,60 +1,74 @@
 <template>
-  <div class="min-h-screen flex flex-col">
-    <Header />
-    
-    <main class="container mx-auto px-4 py-8 flex-grow">
-      <FundSummary 
-        :total-contributions="totalContributions"
-        :student-count="studentCount"
-        :fund-categories="fundCategories"
-        :contributions="contributions"
+  <div class="flex min-h-screen flex-col">
+    <Header @add="openAdd" />
+
+    <main class="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <FundSummary
+        :total="total"
+        :student-count="students.length"
+        :contributions="ledger"
+        :selected="category"
+        @select="selectCategory"
       />
-      
-      <StudentContributions 
-        :contributions="contributions"
-        :fund-categories="fundCategories"
-        @add-contribution="showAddContributionModal = true; editingContribution = false; currentContribution = null"
-        @edit-contribution="editContribution"
-        @add-funds="addFunds"
-        @delete-contribution="confirmDelete"
-      />
-      
-      <StudentBalances 
-        :student-balances="studentBalances"
-        :contributions="contributions"
-        @show-student-history="showStudentHistory"
-      />
+
+      <section aria-label="Records and students" class="min-w-0">
+        <div role="group" aria-label="View" class="mb-4 flex gap-6 border-b border-rule">
+          <button
+            v-for="tab in tabs"
+            :key="tab.id"
+            type="button"
+            class="-mb-px min-h-[44px] border-b-2 text-sm font-medium"
+            :class="view === tab.id ? 'border-navy text-ink' : 'border-transparent text-muted hover:text-ink'"
+            :aria-pressed="view === tab.id"
+            @click="view = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <!-- v-show keeps search, sort and page when switching views -->
+        <StudentContributions
+          v-show="view === 'records'"
+          v-model:category="category"
+          :contributions="ledger"
+          :fund-categories="fundCategories"
+          @add-contribution="openAdd"
+          @edit-contribution="editContribution"
+          @add-funds="addFunds"
+          @delete-contribution="pendingDelete = $event"
+        />
+        <StudentBalances v-show="view === 'students'" :contributions="ledger" @show-student-history="selectedStudent = $event" />
+      </section>
     </main>
 
     <Footer />
 
-    <!-- Alert Components (they don't render UI but provide methods) -->
-    <DeleteAlert ref="deleteAlert" />
-    <SuccessAlert ref="successAlert" />
+    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      <p v-if="toast" class="rounded bg-ink px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
+    </div>
 
-    <!-- Modal components -->
-    <AddEditContributionModal 
-      :show="showAddContributionModal"
-      :editing-contribution="editingContribution"
-      :contribution="currentContribution"
+    <AddEditContributionModal
+      :show="showForm"
+      :editing-contribution="editing"
+      :contribution="current"
       :fund-categories="fundCategories"
-      @close="closeModal"
+      :students="students"
+      @close="showForm = false"
       @save="saveContribution"
       @add-category="addCategory"
     />
-    
-    <StudentHistoryModal 
-      :show="showStudentHistoryModal"
+    <DeleteConfirmationModal :contribution="pendingDelete" @close="pendingDelete = null" @confirm="deleteContribution" />
+    <StudentHistoryModal
+      :show="!!selectedStudent"
       :student="selectedStudent"
-      :contributions="contributions"
-      :student-balances="studentBalances"
-      @close="closeModal"
+      :contributions="ledger"
+      @close="selectedStudent = ''"
     />
   </div>
 </template>
 
-<script>
-import { ref, computed, onMounted, watch } from 'vue';
+<script setup>
+import { computed, ref } from 'vue';
 import Header from './components/Header.vue';
 import Footer from './components/Footer.vue';
 import FundSummary from './components/FundSummary.vue';
@@ -62,153 +76,83 @@ import StudentContributions from './components/StudentContributions.vue';
 import StudentBalances from './components/StudentBalances.vue';
 import AddEditContributionModal from './components/AddEditContributionModal.vue';
 import StudentHistoryModal from './components/StudentHistoryModal.vue';
-import DeleteAlert from './components/alerts/DeleteAlert.vue';
-import SuccessAlert from './components/alerts/SuccessAlert.vue';
-// import { PencilSquareIcon, TrashIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import DeleteConfirmationModal from './components/DeleteConfirmationModal.vue';
+import { today } from './utils/formatters';
 
-export default {
-  name: 'App',
-  components: {
-    Header,
-    Footer,
-    FundSummary,
-    StudentContributions,
-    StudentBalances,
-    AddEditContributionModal,
-    StudentHistoryModal,
-    DeleteAlert,
-    SuccessAlert
-  },
-  setup() {
-    // Data
-    const contributions = ref(JSON.parse(localStorage.getItem('contributions')) || []);
-    const fundCategories = ref(JSON.parse(localStorage.getItem('fundCategories')) || ['Building Maintenance', 'Equipment', 'School Events']);
-    const showAddContributionModal = ref(false);
-    const showStudentHistoryModal = ref(false);
-    const editingContribution = ref(false);
-    const currentContribution = ref(null);
-    const selectedStudent = ref('');
-    const deleteAlert = ref(null);
-    const successAlert = ref(null);
+const load = (key, fallback) => JSON.parse(localStorage.getItem(key)) || fallback;
 
-    // Computed properties
-    const totalContributions = computed(() => {
-      return contributions.value.reduce((sum, contribution) => sum + contribution.amount, 0);
+const contributions = ref(load('contributions', []).map((c) => ({ ...c, amount: Number(c.amount) })));
+const fundCategories = ref(load('fundCategories', ['Building Maintenance', 'Equipment', 'School Events']));
+
+const tabs = [{ id: 'records', label: 'Records' }, { id: 'students', label: 'Students' }];
+const view = ref('records');
+const category = ref('');
+const showForm = ref(false);
+const editing = ref(false);
+const current = ref(null);
+const pendingDelete = ref(null);
+const selectedStudent = ref('');
+const toast = ref('');
+let toastTimer;
+
+// Balances are worked out from the entries, so edits and deletes can't leave them out of date.
+const ledger = computed(() => {
+  const balances = {};
+  return [...contributions.value]
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .map((c) => {
+      balances[c.studentName] = (balances[c.studentName] || 0) + c.amount;
+      return { ...c, balance: balances[c.studentName] };
     });
+});
+const total = computed(() => contributions.value.reduce((sum, c) => sum + c.amount, 0));
+const students = computed(() => [...new Set(contributions.value.map((c) => c.studentName))].sort());
 
-    const studentCount = computed(() => {
-      const uniqueStudents = new Set(contributions.value.map(c => c.studentName));
-      return uniqueStudents.size;
-    });
+const notify = (message) => {
+  toast.value = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.value = ''; }, 3000);
+};
+const persist = () => localStorage.setItem('contributions', JSON.stringify(contributions.value));
 
-    const studentBalances = computed(() => {
-      const balances = {};
-      contributions.value.forEach(contribution => {
-        if (!balances[contribution.studentName]) {
-          balances[contribution.studentName] = 0;
-        }
-        balances[contribution.studentName] += contribution.amount;
-      });
-      return balances;
-    });
+const openForm = (entry, isEdit = false) => {
+  current.value = entry;
+  editing.value = isEdit;
+  showForm.value = true;
+};
+const openAdd = () => openForm(null);
+const addFunds = ({ studentName, fundCategory }) => openForm({ studentName, fundCategory, amount: '', date: today() });
+const editContribution = (entry) => openForm(entry, true);
 
-    // Methods
-    const saveContribution = (contributionData) => {
-      if (editingContribution.value) {
-        // Update existing contribution
-        const index = contributions.value.findIndex(c => c.id === contributionData.id);
-        if (index !== -1) {
-          contributions.value[index] = {...contributionData};
-        }
-        // Show success message
-        successAlert.value.showSuccess('Updated!', 'Contribution has been updated successfully.');
-      } else {
-        // Add new contribution
-        contributionData.id = Date.now().toString();
-        
-        // Calculate running balance
-        const studentContribs = contributions.value.filter(c => c.studentName === contributionData.studentName);
-        const currentBalance = studentContribs.reduce((sum, c) => sum + c.amount, 0);
-        contributionData.runningBalance = currentBalance + Number(contributionData.amount);
-        
-        contributions.value.push({...contributionData});
-        // Show success message
-        successAlert.value.showSuccess('Added!', 'Contribution has been added successfully.');
-      }
-
-      // Save to localStorage
-      localStorage.setItem('contributions', JSON.stringify(contributions.value));
-      
-      closeModal();
-    };
-
-    const addFunds = (contribution) => {
-      currentContribution.value = {
-        ...contribution,
-        id: null,
-        amount: '',
-        date: new Date().toISOString().split('T')[0]
-      };
-      editingContribution.value = false;
-      showAddContributionModal.value = true;
-    };
-
-    const editContribution = (contribution) => {
-      currentContribution.value = {...contribution};
-      editingContribution.value = true;
-      showAddContributionModal.value = true;
-    };
-
-    const confirmDelete = async (contribution) => {
-      const result = await deleteAlert.value.confirmDelete(contribution);
-      
-      if (result.isConfirmed) {
-        contributions.value = contributions.value.filter(c => c.id !== contribution.id);
-        localStorage.setItem('contributions', JSON.stringify(contributions.value));
-        deleteAlert.value.showSuccess(`Contribution from ${contribution.studentName} has been deleted.`);
-      }
-    };
-
-    const showStudentHistory = (student) => {
-      selectedStudent.value = student;
-      showStudentHistoryModal.value = true;
-    };
-
-    const closeModal = () => {
-      showAddContributionModal.value = false;
-      showStudentHistoryModal.value = false;
-      editingContribution.value = false;
-      currentContribution.value = null;
-    };
-
-    const addCategory = (category) => {
-      if (!fundCategories.value.includes(category)) {
-        fundCategories.value.push(category);
-        localStorage.setItem('fundCategories', JSON.stringify(fundCategories.value));
-      }
-    };
-
-    return {
-      contributions,
-      fundCategories,
-      showAddContributionModal,
-      showStudentHistoryModal,
-      editingContribution,
-      currentContribution,
-      selectedStudent,
-      deleteAlert,
-      successAlert,
-      totalContributions,
-      studentCount,
-      studentBalances,
-      saveContribution,
-      addFunds,
-      editContribution,
-      confirmDelete,
-      showStudentHistory,
-      closeModal,
-      addCategory
-    };
+const saveContribution = ({ balance, ...data }) => {
+  if (editing.value) {
+    const index = contributions.value.findIndex((c) => c.id === data.id);
+    if (index !== -1) contributions.value[index] = data;
+    notify('Changes saved');
+  } else {
+    contributions.value.push({ ...data, id: Date.now().toString() });
+    notify(`Added contribution for ${data.studentName}`);
   }
-}
+  persist();
+  showForm.value = false;
+};
+
+const deleteContribution = () => {
+  contributions.value = contributions.value.filter((c) => c.id !== pendingDelete.value.id);
+  persist();
+  pendingDelete.value = null;
+  notify('Contribution deleted');
+};
+
+const addCategory = (name) => {
+  if (!fundCategories.value.includes(name)) {
+    fundCategories.value.push(name);
+    localStorage.setItem('fundCategories', JSON.stringify(fundCategories.value));
+  }
+};
+
+const selectCategory = (name) => {
+  category.value = name;
+  view.value = 'records';
+};
 </script>

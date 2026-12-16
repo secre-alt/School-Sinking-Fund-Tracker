@@ -1,123 +1,80 @@
 <template>
-    <transition name="fade">
-        <div v-if="show" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
-                <div class="p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">
-                            {{ editingContribution ? 'Edit Contribution' : 'Add New Contribution' }}
-                        </h3>
-                        <button @click="closeModal" class="text-gray-400 hover:text-gray-500">
-                            <i data-feather="x"></i>
-                        </button>
-                    </div>
+  <BaseDialog :show="show" :title="editingContribution ? 'Edit contribution' : 'Add contribution'" @close="$emit('close')">
+    <form class="space-y-4" @submit.prevent="save">
+      <label class="block">
+        <span class="label">Student name</span>
+        <input v-model="form.studentName" type="text" class="field" list="known-students" autocomplete="off" required pattern=".*\S.*" autofocus />
+        <datalist id="known-students">
+          <option v-for="name in students" :key="name" :value="name" />
+        </datalist>
+      </label>
 
-                    <form @submit.prevent="saveContribution">
-                        <div class="mb-4">
-                            <label for="fundCategory" class="block text-sm font-medium text-gray-700 mb-1">Fund Category</label>
-                            <div class="relative">
-                                <select v-model="newContribution.fundCategory" id="fundCategory" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
-                                    <option value="" disabled selected>Select category</option>
-                                    <option v-for="category in fundCategories" :value="category">{{ category }}</option>
-                                    <option value="_new">+ Add new category</option>
-                                </select>
-                            </div>
-                            <div v-if="newContribution.fundCategory === '_new'" class="mt-2">
-                                <input v-model="newCategory" type="text" placeholder="Enter new category name" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="studentName" class="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
-                            <input v-model="newContribution.studentName" type="text" id="studentName" placeholder="Enter student name" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                            <input v-model="newContribution.date" type="date" id="date" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Amount (₱)</label>
-                            <input v-model="newContribution.amount" type="number" id="amount" placeholder="Enter amount" min="1" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
-                        </div>
-
-                        <div class="flex justify-end gap-4 pt-4 border-t">
-                             <button type="button" @click="closeModal" class="px-4 py-2 border-2 border-solid border-indigo-600 text-indigo-600 bg-transparent rounded-lg hover:bg-indigo-50">
-                                Cancel
-                            </button>          
-                            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
-                                {{ editingContribution ? 'Update' : 'Save' }}
-                            </button>                         
-                        </div>
-                    </form>
-                </div>
-            </div>
+      <div>
+        <label class="block">
+          <span class="label">Amount (₱)</span>
+          <input v-model="form.amount" type="number" inputmode="decimal" min="1" step="any" class="field tabular-nums" required />
+        </label>
+        <div class="mt-2 grid grid-cols-5 gap-2">
+          <button v-for="value in [20, 50, 100, 200, 500]" :key="value" type="button" class="btn-secondary !px-1 tabular-nums" @click="form.amount = value">₱{{ value }}</button>
         </div>
-    </transition>
+      </div>
+
+      <label class="block">
+        <span class="label">Category</span>
+        <select v-model="form.fundCategory" class="field" required>
+          <option value="" disabled>Select a category</option>
+          <option v-for="category in fundCategories" :key="category" :value="category">{{ category }}</option>
+          <option :value="NEW">+ Add new category</option>
+        </select>
+      </label>
+      <label v-if="form.fundCategory === NEW" class="block">
+        <span class="label">New category name</span>
+        <input v-model="newCategory" type="text" class="field" required pattern=".*\S.*" />
+      </label>
+
+      <label class="block">
+        <span class="label">Date</span>
+        <input v-model="form.date" type="date" class="field" required />
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="btn-secondary" @click="$emit('close')">Cancel</button>
+        <button type="submit" class="btn-primary">{{ editingContribution ? 'Save changes' : 'Add contribution' }}</button>
+      </div>
+    </form>
+  </BaseDialog>
 </template>
 
-<script>
-export default {
-    name: 'AddEditContributionModal',
-    props: {
-        show: Boolean,
-        editingContribution: Boolean,
-        contribution: Object,
-        fundCategories: Array
-    },
-    emits: ['close', 'save', 'add-category'],
-    data() {
-        return {
-            newContribution: {
-                id: null,
-                studentName: '',
-                fundCategory: '',
-                date: new Date().toISOString().split('T')[0],
-                amount: '',
-                runningBalance: 0
-            },
-            newCategory: ''
-        };
-    },
-    watch: {
-        contribution: {
-            handler(newVal) {
-                if (newVal) {
-                    this.newContribution = {...newVal};
-                } else {
-                    this.resetForm();
-                }
-            },
-            immediate: true
-        }
-    },
-    methods: {
-        saveContribution() {
-            // Handle new category
-            if (this.newContribution.fundCategory === '_new' && this.newCategory) {
-                this.$emit('add-category', this.newCategory);
-                this.newContribution.fundCategory = this.newCategory;
-            }
+<script setup>
+import { ref, watch } from 'vue';
+import BaseDialog from './BaseDialog.vue';
+import { today } from '../utils/formatters';
 
-            this.$emit('save', {...this.newContribution});
-            this.resetForm();
-        },
-        resetForm() {
-            this.newContribution = {
-                id: null,
-                studentName: '',
-                fundCategory: '',
-                date: new Date().toISOString().split('T')[0],
-                amount: '',
-                runningBalance: 0
-            };
-            this.newCategory = '';
-        },
-        closeModal() {
-            this.$emit('close');
-            this.resetForm();
-        }
-    }
-}
+const NEW = '_new';
+const props = defineProps({
+  show: Boolean,
+  editingContribution: Boolean,
+  contribution: Object,
+  fundCategories: Array,
+  students: Array
+});
+const emit = defineEmits(['close', 'save', 'add-category']);
+
+const form = ref({});
+const newCategory = ref('');
+
+watch(() => props.show, (show) => {
+  if (!show) return;
+  form.value = { id: null, studentName: '', fundCategory: '', date: today(), amount: '', ...props.contribution };
+  newCategory.value = '';
+}, { immediate: true });
+
+const save = () => {
+  const data = { ...form.value, studentName: form.value.studentName.trim(), amount: Number(form.value.amount) };
+  if (data.fundCategory === NEW) {
+    data.fundCategory = newCategory.value.trim();
+    emit('add-category', data.fundCategory);
+  }
+  emit('save', data);
+};
 </script>

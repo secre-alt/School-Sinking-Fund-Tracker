@@ -1,130 +1,75 @@
 <template>
-    <transition name="fade">
-        <div v-if="show" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] overflow-y-auto">
-                <div class="p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">Contribution History for {{ student }}</h3>
-                         <button @click="$emit('close')" class="text-gray-400 hover:text-gray-500 self-end sm:self-auto">
-                            <i data-feather="x"></i>
-                        </button>
-                    </div>
+  <BaseDialog :show="show" :title="student || 'History'" wide @close="$emit('close')">
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-sm text-muted">Total contributed</p>
+        <p class="text-2xl font-semibold tabular-nums">₱{{ formatCurrency(total) }}</p>
+      </div>
+      <button type="button" class="btn-secondary" @click="print">Print</button>
+    </div>
 
-                    <div class="bg-gray-50 p-4 rounded-lg mb-4">
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <p class="text-sm text-gray-500">Total Contributions</p>
-                                <p class="text-xl font-bold text-indigo-800">₱ {{ formatCurrency(studentBalances[student]) }}</p>
-                            </div>
-                            <div class="flex gap-2">
-                                <button @click="printStudentHistory" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-                                    <i data-feather="printer" class="w-4 h-4"></i>
-                                    Print
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr v-for="contribution in studentContributions" :key="contribution.id">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    {{ formatDate(contribution.date) }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full" :class="getCategoryColor(contribution.fundCategory)">
-                                        {{ contribution.fundCategory }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    ₱ {{ formatCurrency(contribution.amount) }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </transition>
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-ink">
+        <tr><th scope="col" class="th">Date</th><th scope="col" class="th">Category</th><th scope="col" class="th !pr-0 text-right">Amount</th></tr>
+      </thead>
+      <tbody class="divide-y divide-rule">
+        <tr v-for="c in entries" :key="c.id">
+          <td class="whitespace-nowrap py-3 pr-4">{{ formatDate(c.date) }}</td>
+          <td class="py-3 pr-4">{{ c.fundCategory }}</td>
+          <td class="whitespace-nowrap py-3 text-right tabular-nums">₱{{ formatCurrency(c.amount) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </BaseDialog>
 </template>
 
-<script>
-import { formatCurrency, formatDate, getCategoryColor } from '../utils/formatters';
+<script setup>
+import { computed } from 'vue';
+import BaseDialog from './BaseDialog.vue';
+import { formatCurrency, formatDate } from '../utils/formatters';
 
-export default {
-    name: 'StudentHistoryModal',
-    props: {
-        show: Boolean,
-        student: String,
-        contributions: Array,
-        studentBalances: Object
-    },
-    emits: ['close'],
-    methods: {
-        formatCurrency,
-        formatDate,
-        getCategoryColor,
-        printStudentHistory() {
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                    <head>
-                        <title>Contribution History - ${this.student}</title>
-                        <style>
-                            body { font-family: Arial, sans-serif; margin: 20px; }
-                            h1 { color: #4f46e5; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                            th { background-color: #f3f4f6; }
-                            .total { font-weight: bold; margin-top: 20px; }
-                        </style>
-                    </head>
-                    <body>
-                        <h1>Contribution History for ${this.student}</h1>
-                        <p>Generated on: ${new Date().toLocaleDateString()}</p>
-                        <table>
-                            <tr>
-                                <th>Date</th>
-                                <th>Category</th>
-                                <th>Amount</th>
-                            </tr>
-                            ${this.studentContributions.map(c => `
-                                <tr>
-                                    <td>${this.formatDate(c.date)}</td>
-                                    <td>${c.fundCategory}</td>
-                                    <td>₱${this.formatCurrency(c.amount)}</td>
-                                    
-                                </tr>
-                            `).join('')}
-                        </table>
-                        <p class="total">Total Contributions:  ₱${this.formatCurrency(this.studentBalances[this.student])}</p>
-                        <script>
-                            window.onload = function() {
-                                window.print();
-                                setTimeout(function() {
-                                    window.close();
-                                }, 1000);
-                            };
-                        <\/script>
-                    </body>
-                </html>
-            `);
-            printWindow.document.close();
-        }
-    },
-    computed: {
-        studentContributions() {
-            return this.contributions
-                .filter(c => c.studentName === this.student)
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
-        }
-    }
-}
+const props = defineProps({ show: Boolean, student: String, contributions: Array });
+defineEmits(['close']);
+
+const entries = computed(() =>
+  props.contributions.filter((c) => c.studentName === props.student).sort((a, b) => b.date.localeCompare(a.date))
+);
+const total = computed(() => entries.value.reduce((sum, c) => sum + c.amount, 0));
+
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+const print = () => {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+  const rows = entries.value
+    .map((c) => `<tr><td>${formatDate(c.date)}</td><td>${escapeHtml(c.fundCategory)}</td><td>₱${formatCurrency(c.amount)}</td></tr>`)
+    .join('');
+  printWindow.document.write(`
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Contribution History - ${escapeHtml(props.student)}</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; }
+          h1 { color: #1e3a5f; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+          th { background-color: #f3f4f6; }
+          .total { font-weight: bold; margin-top: 20px; }
+        </style>
+      </head>
+      <body>
+        <h1>Contribution History for ${escapeHtml(props.student)}</h1>
+        <p>Generated on: ${new Date().toLocaleDateString()}</p>
+        <table><tr><th>Date</th><th>Category</th><th>Amount</th></tr>${rows}</table>
+        <p class="total">Total Contributions: ₱${formatCurrency(total.value)}</p>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  printWindow.onafterprint = () => printWindow.close();
+  printWindow.focus();
+  printWindow.print();
+};
 </script>
