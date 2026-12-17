@@ -4,14 +4,14 @@
     ref="dialog"
     :aria-label="title"
     class="m-auto bg-surface max-h-[90dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line p-0 text-ink shadow-xl backdrop:bg-slate-900/50"
-    :class="[wide ? 'max-w-2xl' : 'max-w-md', bottom && 'max-lg:mb-0 max-lg:w-full max-lg:rounded-t-2xl max-lg:pb-[env(safe-area-inset-bottom)]']"
+    :class="[wide ? 'max-w-2xl' : 'max-w-md', bottom && 'sheet max-lg:mb-0 max-lg:w-full max-lg:rounded-t-2xl max-lg:pb-[env(safe-area-inset-bottom)]']"
     @cancel.prevent="$emit('close')"
     @click.self="$emit('close')"
   >
     <div v-if="show" class="p-5 sm:p-6">
       <div class="mb-4 flex items-start justify-between gap-3">
         <h2 class="min-w-0 [overflow-wrap:anywhere] pt-1 text-lg font-semibold">{{ title }}</h2>
-        <button type="button" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted hover:bg-paper" aria-label="Close" @click="$emit('close')">
+        <button type="button" class="sheet-close inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted hover:bg-paper" aria-label="Close" @click="$emit('close')">
           <X class="h-5 w-5" />
         </button>
       </div>

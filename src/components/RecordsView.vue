@@ -1,9 +1,9 @@
 <template>
   <div>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex max-w-full rounded-xl bg-paper p-1" role="group" aria-label="Transaction type">
+      <div class="flex max-w-full rounded-xl bg-paper p-1 max-sm:w-full" role="group" aria-label="Transaction type">
         <button v-for="tab in tabs" :key="tab.id" :aria-pressed="type === tab.id"
-          class="min-h-11 rounded-lg px-1.5 text-xs font-medium sm:px-4 sm:text-sm"
+          class="min-h-11 rounded-lg px-1.5 text-xs font-medium max-sm:flex-1 max-sm:text-sm sm:px-4 sm:text-sm"
           :class="type === tab.id ? 'bg-surface text-action shadow-sm ring-1 ring-rule' : 'text-muted'"
           @click="type = tab.id">{{ tab.label }}</button>
       </div>

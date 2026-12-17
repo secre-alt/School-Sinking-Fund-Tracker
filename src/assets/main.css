@@ -54,7 +54,7 @@
     backdrop-filter: blur(24px) saturate(180%);
   }
   .mobile-tab { @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/85; }
-  .mobile-tab[aria-current] { @apply text-white; }
+  .mobile-tab[aria-current] { @apply mx-0.5 rounded-full bg-white font-semibold text-slate-900; }
   .mobile-tab svg { @apply size-5; }
   .mobile-tab-action { @apply relative; }
   .mobile-add-button { @apply -mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-paper; }
@@ -136,4 +136,42 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 @media (pointer: coarse) {
   .link { min-height: 44px; }
+}
+
+/* Phones and small tablets. Follows Apple's guidance where it suits a web app:
+   quiet grouped surfaces, filled controls, one accent, and glass only on floating navigation. */
+:root { --grouped: #f2f4f8; --fill: #edf0f6; --accent: #14213d; }
+:root[data-theme="dark"] { --fill: #0f192c; --accent: #205881; }
+button, a, summary, label { -webkit-tap-highlight-color: transparent; }
+
+@media (max-width: 1023px) {
+  :root:not([data-theme="dark"]) { --paper: var(--grouped); }
+
+  .panel { border-color: transparent; border-radius: 1.25rem; padding: 1.125rem; box-shadow: 0 1px 2px rgba(20, 33, 61, .05); }
+  #page-title { font-size: 2.125rem; line-height: 1.15; font-weight: 700; letter-spacing: -.022em; }
+
+  /* Filled controls read as touch targets without outlining everything. */
+  .btn { min-height: 48px; border-radius: .875rem; font-size: .9375rem; }
+  .btn-secondary { border-color: transparent; background: var(--fill); box-shadow: none; }
+  .btn-secondary:hover { border-color: transparent; background: var(--fill); }
+  [data-theme="dark"] .btn-secondary:hover { background: #293952; }
+  .btn-primary { box-shadow: none; }
+  .field { min-height: 48px; border-color: transparent; border-radius: .875rem; background-color: var(--fill); box-shadow: none; }
+  .field:focus { background-color: var(--surface, #fff); }
+
+  /* Bottom sheets with a grabber. */
+  dialog.sheet { border-color: transparent; border-radius: 1.75rem 1.75rem 0 0; }
+  dialog.sheet::before { content: ''; display: block; width: 2.25rem; height: .3125rem; margin: .5rem auto -.5rem; border-radius: 999px; background: var(--line, #cbd5e1); }
+  dialog::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .sheet-close { border-radius: 999px; background: var(--fill); }
+  .nav-item { min-height: 3.25rem; border-radius: .875rem; font-size: 1rem; color: var(--ink, #172137); }
+  .nav-item[aria-current] { color: #fff; }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .btn, .mobile-tab, .mobile-add-button, .nav-item, main li button { transition: transform 120ms ease, opacity 120ms ease, background-color 150ms ease; }
+  .btn:active:not(:disabled), .mobile-add-button:active { transform: scale(.96); }
+  .mobile-tab:active, .nav-item:active, main li button:active { opacity: .6; }
+  dialog.sheet[open] { animation: sheet-up 340ms cubic-bezier(.32, .72, 0, 1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
