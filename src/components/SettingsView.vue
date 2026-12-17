@@ -63,7 +63,8 @@
     <section v-show="shows('about')">
       <h2 class="panel-title" tabindex="-1">About</h2>
       <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · {{ cloudConfigured ? 'Financial records are synced to a private classroom ledger.' : 'Financial records are stored locally.' }}</p>
-      <nav aria-label="Social media" class="mt-4 flex gap-2">
+      <button type="button" class="link mt-2 min-h-[44px] font-semibold" @click="openWhatsNew">What's new in v{{ version }}</button>
+      <nav aria-label="Social media" class="mt-2 flex gap-2">
         <a v-for="social in socials" :key="social.label" :href="social.href" :aria-label="social.label" :title="social.label"
           target="_blank" rel="noopener noreferrer"
           class="flex size-11 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-action hover:bg-paper hover:text-action">
@@ -93,7 +94,8 @@ import ClassroomQr from './ClassroomQr.vue';
 import Notice from './Notice.vue';
 import ReportDetails from './ReportDetails.vue';
 import { ChevronLeft, ChevronRight, Cloud, DatabaseBackup, Facebook, FileSignature, Github, Info, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
-import { version } from '../../package.json';
+import { currentVersion as version } from '../changelog';
+import { openWhatsNew } from '../whatsNew';
 import { theme, preferenceError } from '../preferences';
 import { backupJson, data, ledger, notify, restore } from '../store';
 import { today } from '../utils/formatters';

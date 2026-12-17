@@ -44,6 +44,7 @@
       </main>
     </div>
     <AppMessages />
+    <WhatsNewSheet />
 
     <ExpensesView ref="expenses" />
     <ContributionForm :show="showForm" :contribution="current" @close="showForm = false" />
@@ -70,6 +71,7 @@ import ContributionForm from './components/ContributionForm.vue';
 import AppMessages from './components/AppMessages.vue';
 import ConfirmSheet from './components/ConfirmSheet.vue';
 import UpdateBanner from './components/UpdateBanner.vue';
+import WhatsNewSheet from './components/WhatsNewSheet.vue';
 import Notice from './components/Notice.vue';
 import { download } from './utils/files';
 import AppSkeleton from './components/AppSkeleton.vue';
