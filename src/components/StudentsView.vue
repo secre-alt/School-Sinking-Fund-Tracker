@@ -64,7 +64,7 @@ import { peso } from '../utils/formatters';
 import { nameKey, paymentStatus, sum } from '../utils/ledger';
 
 defineEmits(['history']);
-const category = ref('');
+const category = defineModel('category', { default: '' });
 const filter = ref('');
 const showClassList = ref(false);
 const statusLabel = { paid: 'Paid', partial: 'Partly paid', unpaid: 'Unpaid' };

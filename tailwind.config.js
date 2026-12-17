@@ -5,11 +5,11 @@ module.exports = {
     extend: {
       fontFamily: { sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'] },
       colors: {
-        ink: '#0f172a',
+        ink: '#172137',
         muted: '#475569',
-        paper: '#f8fafc',
-        rule: '#e4e7eb',
-        navy: { DEFAULT: '#1e3a5f', dark: '#152a45' },
+        paper: '#f6f8fb',
+        rule: '#e0e6ee',
+        navy: { DEFAULT: '#14213d', dark: '#0b1428' },
         paid: '#047857',
         danger: '#b91c1c'
       }

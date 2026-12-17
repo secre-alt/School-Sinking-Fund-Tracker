@@ -95,4 +95,5 @@ const clearFilters = () => {
   search.value = '';
   emit('update:category', '');
 };
+defineExpose({ resetSearch: () => { search.value = ''; currentPage.value = 1; } });
 </script>

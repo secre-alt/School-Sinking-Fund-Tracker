@@ -4,7 +4,7 @@
     ref="dialog"
     :aria-label="title"
     class="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] rounded-md border border-slate-300 p-0 text-ink shadow-xl backdrop:bg-slate-900/50"
-    :class="wide ? 'max-w-2xl' : 'max-w-md'"
+    :class="[wide ? 'max-w-2xl' : 'max-w-md', bottom && 'max-lg:mb-0 max-lg:w-full max-lg:rounded-t-2xl max-lg:pb-[env(safe-area-inset-bottom)]']"
     @cancel.prevent="$emit('close')"
     @click.self="$emit('close')"
   >
@@ -24,7 +24,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 
-const props = defineProps({ show: Boolean, title: String, wide: Boolean });
+const props = defineProps({ show: Boolean, title: String, wide: Boolean, bottom: Boolean });
 defineEmits(['close']);
 const dialog = ref(null);
 

@@ -1,38 +1,89 @@
 <template>
-  <header class="sticky top-0 z-40 border-b border-rule/90 bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-      <div class="flex min-w-0 items-center gap-3">
-        <img src="/icons/S-192x192.png" alt="" class="h-10 w-10 rounded-xl shadow-sm ring-1 ring-slate-200" />
-        <div class="min-w-0">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/70">School finance</p>
-          <h1 class="truncate text-base font-semibold text-ink sm:text-lg">Sinking Fund Tracker</h1>
-        </div>
-      </div>
-      <div class="flex shrink-0 items-center gap-2">
-        <button type="button" class="hidden min-h-[44px] items-center px-2 text-sm font-medium text-muted hover:text-ink sm:inline-flex" @click="showInfo = true">About</button>
-        <button type="button" class="btn-secondary !px-3" :title="'Record for many'" @click="$emit('batch')">
-          <UsersIcon class="mr-2 h-4 w-4" aria-hidden="true" />
-          <span class="hidden sm:inline">Batch entry</span><span class="sm:hidden">Batch</span>
-        </button>
-        <button type="button" class="btn-primary" @click="$emit('add')">
-          <PlusIcon class="mr-2 h-4 w-4" aria-hidden="true" />
-          <span class="hidden sm:inline">Add contribution</span><span class="sm:hidden">Add</span>
-        </button>
-      </div>
+  <aside class="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-rule bg-white px-4 py-7 lg:flex">
+    <div class="mb-10 flex items-center gap-3 px-2">
+      <span class="rounded-xl bg-navy p-2.5 text-emerald-300"><Wallet /></span>
+      <div class="font-semibold leading-5">Sinking Fund<br><span class="text-sm font-normal text-muted">Tracker</span></div>
     </div>
+    <nav aria-label="Main">
+      <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-muted">Workspace</p>
+      <button v-for="item in pages" :key="item.id" class="nav-item mb-1"
+        :aria-current="view === item.id ? 'page' : undefined" @click="go(item.id)">
+        <component :is="item.icon" />{{ item.label }}
+      </button>
+      <button class="nav-item" @click="sheet = 'About'"><Info />About</button>
+    </nav>
+    <div class="mt-auto pt-10">
+      <button class="w-full rounded-xl bg-paper p-4 text-left text-sm hover:bg-slate-100" @click="go('settings')">
+        <span class="flex items-center gap-2 font-semibold"><HardDrive class="size-4" />Browser storage</span>
+        <span class="mt-2 block text-muted">Records stay on this device. Download a backup regularly.</span>
+      </button>
+    </div>
+  </aside>
 
-    <BaseDialog :show="showInfo" title="About" @close="showInfo = false">
-      <p class="mb-3 text-muted">Record student contributions and expenses, see who has paid and keep the fund's records clear.</p>
-      <p class="text-muted">Your records are saved only in this browser. Download a backup from Settings regularly.</p>
-    </BaseDialog>
+  <nav aria-label="Mobile" class="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-rule bg-white lg:hidden">
+    <button v-for="item in mobile" :key="item.id" class="mobile-tab"
+      :aria-current="item.active ? 'page' : undefined" @click="item.sheet ? sheet = item.sheet : go(item.id)">
+      <span v-if="item.id === 'add'" class="rounded-full bg-navy p-3 text-white"><Plus /><span class="sr-only">Quick actions</span></span>
+      <template v-else><component :is="item.icon" />{{ item.label }}</template>
+    </button>
+  </nav>
+
+  <header class="mb-5 flex items-center justify-between gap-2 sm:mb-7">
+    <div>
+      <p class="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted lg:hidden"><Wallet class="size-4" />Sinking Fund Tracker</p>
+      <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ pages.find(p => p.id === view).label }}</h1>
+    </div>
+    <div class="hidden gap-2 sm:flex">
+      <button class="btn-secondary gap-2" @click="$emit('batch')"><UsersRound class="size-4" />Batch entry</button>
+      <button class="btn-primary gap-2" @click="$emit('add')"><Plus class="size-4" />Add contribution</button>
+    </div>
+    <button class="btn-secondary !px-3 sm:hidden" aria-label="About browser storage" @click="sheet = 'About'"><HardDrive class="size-4" /></button>
   </header>
+
+  <BaseDialog :show="!!sheet" :title="sheet" bottom @close="sheet = ''">
+    <template v-if="sheet === 'Quick actions'">
+      <button class="nav-item" @click="action('add')"><Plus />Add contribution</button>
+      <button class="nav-item" @click="action('expense')"><ArrowUpRight />Record expense</button>
+      <button class="nav-item" @click="action('batch')"><UsersRound />Batch entry</button>
+    </template>
+    <template v-else-if="sheet === 'More'">
+      <button class="nav-item" @click="go('expenses')"><Receipt />Expenses</button>
+      <button class="nav-item" @click="go('settings')"><Settings />Settings</button>
+      <button class="nav-item" @click="sheet = 'About'"><Info />About</button>
+    </template>
+    <p v-else class="text-muted">Track student contributions, payments and expenses. Records are stored only in this browser. Download a backup from Settings regularly.</p>
+  </BaseDialog>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { Plus as PlusIcon, Users as UsersIcon } from 'lucide-vue-next';
+import { computed, nextTick, ref } from 'vue';
+import { ArrowUpRight, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
 
-defineEmits(['add', 'batch']);
-const showInfo = ref(false);
+const props = defineProps({ view: String });
+const emit = defineEmits(['navigate', 'add', 'batch', 'expense']);
+const sheet = ref('');
+const pages = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'records', label: 'Contributions', icon: ListFilter },
+  { id: 'students', label: 'Students', icon: UsersRound },
+  { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'settings', label: 'Settings', icon: Settings }
+];
+const mobile = computed(() => [
+  { ...pages[0], label: 'Home', active: props.view === 'dashboard' },
+  { ...pages[1], label: 'Records', active: props.view === 'records' },
+  { id: 'add', sheet: 'Quick actions' },
+  { ...pages[2], active: props.view === 'students' },
+  { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: ['expenses', 'settings'].includes(props.view) }
+]);
+const go = (id) => {
+  sheet.value = '';
+  emit('navigate', id);
+};
+const action = async (name) => {
+  sheet.value = '';
+  await nextTick();
+  emit(name);
+};
 </script>

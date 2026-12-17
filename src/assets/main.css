@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  html { @apply scroll-smooth; }
+  html { @apply scroll-pb-24; }
   body { @apply bg-paper font-sans text-ink antialiased; }
   ::selection { @apply bg-navy text-white; }
   button { @apply cursor-pointer; }
@@ -12,21 +12,29 @@
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium transition-all duration-200 disabled:opacity-40; }
-  .btn-primary { @apply btn bg-navy text-white shadow-sm hover:-translate-y-px hover:bg-navy-dark hover:shadow; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors duration-150 disabled:opacity-40; }
+  .btn-primary { @apply btn bg-navy text-white shadow-sm hover:bg-navy-dark hover:shadow; }
   .btn-secondary { @apply btn border border-slate-300 bg-white text-ink hover:border-slate-400 hover:bg-slate-50; }
   .btn-danger { @apply btn bg-danger text-white hover:bg-red-800; }
   .link { @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium text-navy underline-offset-4 hover:underline md:min-h-[32px]; }
   .field { @apply min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base shadow-sm focus:border-navy focus:ring-2 focus:ring-navy/10; }
   .label { @apply mb-1 block text-sm font-medium; }
   .th { @apply py-2 pr-4 text-sm font-medium text-muted; }
-  .section-tab { @apply relative min-h-[52px] shrink-0 px-3 text-sm font-medium transition-colors sm:px-4; }
-  .section-tab::after { content: ''; @apply absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-navy opacity-0 transition-opacity; }
-  .section-tab-active { @apply text-navy; }
-  .section-tab-active::after { @apply opacity-100; }
-  .section-tab-inactive { @apply text-muted hover:text-ink; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, *::before, *::after { transition: none !important; }
+}
+
+@layer components {
+  .panel { @apply min-w-0 rounded-2xl border border-rule bg-white p-4 sm:p-6; }
+  .panel-title { @apply text-lg font-semibold tracking-tight; }
+  .money { @apply min-w-0 tabular-nums tracking-tight; overflow-wrap: anywhere; }
+  .nav-item { @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-navy; }
+  .nav-item[aria-current] { @apply bg-navy text-white; }
+  .nav-item svg { @apply size-5; }
+  .mobile-nav { padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-tab { @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted; }
+  .mobile-tab[aria-current] { @apply text-paid; }
+  .mobile-tab svg { @apply size-5; }
 }

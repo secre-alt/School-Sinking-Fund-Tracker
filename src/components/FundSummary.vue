@@ -1,65 +1,27 @@
 <template>
-  <aside aria-labelledby="summary-title" class="rounded-2xl border border-rule bg-white p-5 shadow-sm">
-    <div class="flex items-start justify-between">
-      <div>
-        <h2 id="summary-title" class="text-sm font-medium text-muted">Cash on hand</h2>
-        <p class="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums" :class="cashOnHand < 0 && 'text-danger'">{{ peso(cashOnHand) }}</p>
-      </div>
-      <span class="rounded-lg bg-navy/10 p-2 text-navy"><WalletIcon class="h-5 w-5" aria-hidden="true" /></span>
+  <section aria-label="All funds" class="relative isolate grid grid-cols-2 gap-y-5 overflow-hidden rounded-2xl bg-navy p-5 text-white sm:grid-cols-[1.25fr_1fr_1fr] sm:px-0 sm:py-8">
+    <svg aria-hidden="true" viewBox="0 0 400 180" class="absolute right-0 top-0 -z-10 h-full opacity-20" fill="none" stroke="#55eac0">
+      <path v-for="i in 17" :key="i" :d="`M ${i*9} 200 C 270 ${200-i*3} 220 ${10-i*5} 420 ${60-i*6}`" />
+    </svg>
+    <div v-for="item in totals" :key="item.label" class="min-w-0 sm:px-5 xl:px-8"
+      :class="item.primary ? 'col-span-2 sm:col-span-1' : 'last:border-l last:border-white/20 last:pl-4 sm:border-l sm:border-white/20 sm:last:pl-5 xl:last:pl-8'">
+      <h2 class="flex items-center gap-2 text-sm text-slate-200">
+        <component :is="item.icon" class="size-4" :class="item.color" />{{ item.label }}
+      </h2>
+      <p class="money mt-2 font-semibold" :class="[item.primary ? 'text-3xl xl:text-4xl' : 'text-lg sm:text-2xl sm:leading-9', item.value < 0 && 'text-rose-200']">{{ peso(item.value) }}</p>
     </div>
-    <dl class="mt-4 grid grid-cols-2 gap-2">
-      <div class="rounded-xl bg-paid/5 px-3 py-2.5">
-        <dt class="text-xs font-medium text-muted">Collected</dt>
-        <dd class="mt-1 truncate font-semibold tabular-nums text-paid">{{ peso(collected) }}</dd>
-      </div>
-      <div class="rounded-xl bg-slate-50 px-3 py-2.5">
-        <dt class="text-xs font-medium text-muted">Spent</dt>
-        <dd class="mt-1 truncate font-semibold tabular-nums">{{ peso(spent) }}</dd>
-      </div>
-    </dl>
-
-    <template v-if="active.length">
-      <button type="button" class="link lg:!hidden" :aria-expanded="open" aria-controls="by-category" @click="open = !open">
-        {{ open ? 'Hide categories' : 'Show categories' }}
-      </button>
-      <div id="by-category" class="lg:block" :class="!open && 'hidden'">
-        <h3 class="mt-3 border-b border-ink pb-2 text-sm font-medium lg:mt-6">Left in each category</h3>
-        <ul class="divide-y divide-rule">
-          <li v-for="item in active" :key="item.name">
-            <button
-              type="button"
-              class="block w-full px-2 py-3 text-left transition-colors duration-200 hover:bg-paper"
-              :class="selected === item.name && 'bg-slate-100 font-semibold'"
-              :aria-pressed="selected === item.name"
-              @click="$emit('select', selected === item.name ? '' : item.name)"
-            >
-              <span class="flex justify-between gap-3 text-sm">
-                <span class="min-w-0 break-words">{{ item.name }}</span>
-                <span class="tabular-nums">{{ peso(item.left) }}</span>
-              </span>
-              <span class="mt-2 block h-1 bg-rule" aria-hidden="true">
-                <span class="block h-1 bg-navy" :style="{ width: share(item) + '%' }" />
-              </span>
-            </button>
-          </li>
-        </ul>
-      </div>
-    </template>
-    <button v-if="selected" type="button" class="link" @click="$emit('select', '')">Show all categories</button>
-  </aside>
+  </section>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
-import { Wallet as WalletIcon } from 'lucide-vue-next';
-import { cashOnHand, collected, spent, summary } from '../store';
+import { computed } from 'vue';
+import { ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-vue-next';
+import { cashOnHand, collected, spent } from '../store';
 import { peso } from '../utils/formatters';
 
-defineProps({ selected: String });
-defineEmits(['select']);
-
-const open = ref(false);
-const active = computed(() => summary.value.filter((c) => c.collected || c.spent).sort((a, b) => b.left - a.left));
-// Portion of the money collected for this category that is still unspent.
-const share = (item) => (item.collected ? Math.max(0, Math.min(100, (item.left / item.collected) * 100)) : 0);
+const totals = computed(() => [
+  { label: 'Cash on hand', icon: Wallet, value: cashOnHand.value, primary: true },
+  { label: 'Collected', icon: ArrowDownLeft, value: collected.value, color: 'text-emerald-300' },
+  { label: 'Expenses', icon: ArrowUpRight, value: spent.value, color: 'text-rose-300' }
+]);
 </script>

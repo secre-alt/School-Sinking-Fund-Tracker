@@ -1,50 +1,24 @@
 <template>
-  <div class="flex min-h-screen flex-col bg-paper">
-    <Header @add="openAdd" @batch="openBatch" />
-
-    <p v-if="storageWarning" role="alert" class="border-b border-danger bg-red-50 px-4 py-3 text-center text-sm text-danger">{{ storageWarning }}</p>
-
-    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-      <div class="mb-6 grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <FundSummary :selected="category" @select="selectCategory" />
-
-        <section class="min-w-0 rounded-2xl border border-rule bg-white shadow-sm">
-          <nav aria-label="Sections" class="overflow-x-auto border-b border-rule px-4 sm:px-6">
-            <div class="flex gap-1">
-              <button
-                v-for="tab in tabs"
-                :key="tab.id"
-                type="button"
-                class="section-tab"
-                :class="view === tab.id ? 'section-tab-active' : 'section-tab-inactive'"
-                :aria-current="view === tab.id ? 'page' : undefined"
-                @click="view = tab.id"
-              >
-                {{ tab.label }}
-              </button>
-            </div>
-          </nav>
-
-          <div class="p-4 sm:p-6">
-            <!-- v-show keeps search, sort and page when switching sections -->
-            <RecordsView
-              v-show="view === 'records'"
-              v-model:category="category"
-              @add="openAdd"
-              @add-funds="addFunds"
-              @edit="editContribution"
-            />
-            <StudentsView v-show="view === 'students'" @history="selectedStudent = $event" @batch="openBatch" />
-            <ExpensesView v-show="view === 'expenses'" />
-            <SettingsView v-show="view === 'settings'" />
-          </div>
-        </section>
-      </div>
-    </main>
-
+  <div class="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
+    <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8 xl:px-10">
+      <Header :view="view" @navigate="navigate" @add="openAdd" @batch="openBatch" @expense="newExpense" />
+      <p v-if="storageWarning" role="alert" class="mb-4 rounded-lg border border-danger bg-red-50 px-4 py-3 text-sm text-danger">{{ storageWarning }}</p>
+      <main>
+        <DashboardView v-show="view === 'dashboard'" @select="selectCategory" @navigate="navigate"
+          @students="showStudents" @expense="newExpense" @add="openAdd" />
+        <!-- Preserve search, pagination and filters when leaving a section. -->
+        <div v-show="view !== 'dashboard'" class="panel">
+          <RecordsView ref="records" v-show="view === 'records'" v-model:category="category"
+            @add="openAdd" @add-funds="addFunds" @edit="editContribution" />
+          <StudentsView v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
+          <ExpensesView ref="expenses" v-show="view === 'expenses'" />
+          <SettingsView v-show="view === 'settings'" />
+        </div>
+      </main>
+    </div>
     <Footer />
 
-    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4">
+    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex flex-col items-center gap-2 px-4">
       <p v-if="toast" class="rounded bg-ink px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
       <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-ink px-4 py-1 text-sm text-white shadow-lg">
         <p class="min-w-0 break-words py-1">{{ undo.message }}</p>
@@ -62,7 +36,7 @@
 import { computed, ref, watch } from 'vue';
 import Header from './components/Header.vue';
 import Footer from './components/Footer.vue';
-import FundSummary from './components/FundSummary.vue';
+import DashboardView from './components/DashboardView.vue';
 import RecordsView from './components/RecordsView.vue';
 import StudentsView from './components/StudentsView.vue';
 import ExpensesView from './components/ExpensesView.vue';
@@ -73,13 +47,22 @@ import StudentHistoryModal from './components/StudentHistoryModal.vue';
 import { categories, storageWarning, toast, undos } from './store';
 import { today } from './utils/formatters';
 
-const tabs = [
-  { id: 'records', label: 'Records' },
-  { id: 'students', label: 'Students' },
-  { id: 'expenses', label: 'Expenses' },
-  { id: 'settings', label: 'Settings' }
-];
-const view = ref('records');
+const view = ref('dashboard');
+const studentCategory = ref('');
+const expenses = ref(null);
+const records = ref(null);
+const navigate = (id) => {
+  view.value = id;
+  window.scrollTo(0, 0);
+};
+const showStudents = (name) => {
+  studentCategory.value = name;
+  navigate('students');
+};
+const newExpense = () => {
+  navigate('expenses');
+  expenses.value.create();
+};
 const category = ref('');
 const showForm = ref(false);
 const showBatch = ref(false);
@@ -99,7 +82,8 @@ const openBatch = () => { showBatch.value = true; };
 const addFunds = ({ studentName, fundCategory }) => openForm({ studentName, fundCategory, amount: '', date: today() });
 const editContribution = (entry) => openForm(entry);
 const selectCategory = (name) => {
+  records.value.resetSearch();
   category.value = name;
-  view.value = 'records';
+  navigate('records');
 };
 </script>

@@ -81,4 +81,5 @@ const save = () => {
   saveExpense({ ...form.value, description: form.value.description.trim(), amount: Number(form.value.amount) });
   show.value = false;
 };
+defineExpose({ create: () => open(null) });
 </script>
