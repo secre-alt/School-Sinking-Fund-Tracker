@@ -1,5 +1,6 @@
 <template>
   <div>
+    <ProfileAvatar />
     <h2 class="panel-title" tabindex="-1">Report details</h2>
     <p class="mt-1 text-sm text-muted">Shown on printed reports. Saved on this device only.</p>
     <form ref="form" @submit.prevent>
@@ -29,6 +30,7 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import { profile, fields, preferenceError } from '../preferences';
+import ProfileAvatar from './ProfileAvatar.vue';
 
 const groups = [
   { title: 'School details', ids: ['school', 'organization', 'section', 'year'] },

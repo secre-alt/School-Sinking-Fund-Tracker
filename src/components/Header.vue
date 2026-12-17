@@ -38,10 +38,17 @@
       <h1 id="page-title" tabindex="-1" class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ pages.find(p => p.id === view).label }}</h1>
     </div>
     <div class="hidden gap-2 sm:flex">
+      <button class="btn-secondary !size-11 overflow-hidden !rounded-full !px-0" aria-label="Open user profile" @click="sheet = 'Profile'">
+        <img v-if="profileAvatar" :src="profileAvatar" alt="" class="size-full object-cover" />
+        <CircleUserRound v-else class="size-4" />
+      </button>
       <button class="btn-secondary gap-2" @click="$emit('batch')"><UsersRound class="size-4" />Batch entry</button>
       <button class="btn-primary gap-2" @click="$emit('add')"><Plus class="size-4" />Add contribution</button>
     </div>
-    <button class="btn-secondary !w-12 !rounded-full !px-0 sm:hidden" aria-label="Open user profile" @click="sheet = 'Profile'"><CircleUserRound class="size-4" /></button>
+    <button class="btn-secondary !w-12 overflow-hidden !rounded-full !px-0 sm:hidden" aria-label="Open user profile" @click="sheet = 'Profile'">
+      <img v-if="profileAvatar" :src="profileAvatar" alt="" class="size-full object-cover" />
+      <CircleUserRound v-else class="size-4" />
+    </button>
   </header>
 
   <BaseDialog :show="!!sheet" :title="sheet" bottom @close="sheet = ''">
@@ -71,6 +78,7 @@ import { ArrowUpRight, CircleUserRound, FileText, Layers, HardDrive, Info, Layou
 import BaseDialog from './BaseDialog.vue';
 import ReportDetails from './ReportDetails.vue';
 import { supabaseConfigured } from '../supabase';
+import { profileAvatar } from '../preferences';
 
 const props = defineProps({ view: String });
 const emit = defineEmits(['navigate', 'add', 'batch', 'expense']);
