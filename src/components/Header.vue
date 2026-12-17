@@ -1,5 +1,5 @@
 <template>
-  <aside class="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-rule bg-surface px-4 py-7 lg:flex">
+  <aside class="sidebar-glass fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-rule px-4 py-7 lg:flex">
     <div class="mb-10 flex items-center gap-3 px-2">
       <span class="rounded-xl bg-navy p-2.5 text-emerald-300"><Wallet /></span>
       <div class="font-semibold leading-5">Sinking Fund<br><span class="text-sm font-normal text-muted">Tracker</span></div>

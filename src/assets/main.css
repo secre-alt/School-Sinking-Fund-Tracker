@@ -33,6 +33,15 @@
   .nav-item { @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-action; }
   .nav-item[aria-current] { @apply bg-navy text-white; }
   .nav-item svg { @apply size-5; }
+  .sidebar-glass {
+    background-color: var(--surface, #fff);
+    box-shadow: 8px 0 32px rgba(15, 23, 42, .06), inset -1px 0 rgba(255, 255, 255, .16);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+  @supports (background-color: color-mix(in srgb, white 75%, transparent)) {
+    .sidebar-glass { background-color: color-mix(in srgb, var(--surface, #fff) 78%, transparent); }
+  }
   .mobile-nav {
     @apply fixed inset-x-0 bottom-0 z-30 px-5 pt-3 lg:hidden;
     padding-bottom: calc(.75rem + env(safe-area-inset-bottom));
