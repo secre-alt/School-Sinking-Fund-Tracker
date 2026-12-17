@@ -22,6 +22,8 @@
 
   <nav aria-label="Mobile" class="mobile-nav lg:hidden">
     <div class="mobile-nav-pill">
+      <!-- One highlight that glides to the current tab. -->
+      <span aria-hidden="true" class="mobile-indicator" :style="{ transform: `translateX(${activeTab * 100}%)` }"><span></span></span>
       <button v-for="item in mobile" :key="item.id" class="mobile-tab"
         :class="item.id === 'add' && 'mobile-tab-action'"
         :aria-current="item.active ? 'page' : undefined" @click="item.sheet ? sheet = item.sheet : go(item.id)">
@@ -83,7 +85,10 @@ const mobile = computed(() => [
   { ...pages[2], active: props.view === 'students' },
   { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: ['settings', 'reports', 'funds'].includes(props.view) }
 ]);
+const activeTab = computed(() => mobile.value.findIndex((item) => item.active));
 const go = (id) => {
+  // A short tick on phones that support it, only when the page actually changes.
+  if (window.matchMedia('(max-width: 1023px)').matches && id !== props.view) navigator.vibrate?.(8);
   sheet.value = '';
   emit('navigate', id);
 };

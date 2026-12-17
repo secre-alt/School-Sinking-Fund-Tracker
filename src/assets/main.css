@@ -48,13 +48,15 @@
     pointer-events: none;
   }
   .mobile-nav-pill {
-    @apply pointer-events-auto mx-auto grid min-h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/20 bg-slate-950/65 px-2;
+    @apply pointer-events-auto relative mx-auto grid min-h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/20 bg-slate-950/65 px-2;
     box-shadow: 0 12px 32px rgba(2, 6, 23, .28), inset 0 1px 0 rgba(255, 255, 255, .12);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
   }
-  .mobile-tab { @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/85; }
-  .mobile-tab[aria-current] { @apply mx-0.5 rounded-full bg-white font-semibold text-slate-900; }
+  .mobile-tab { @apply relative z-10 flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/85; }
+  .mobile-tab[aria-current] { @apply font-semibold text-slate-900; }
+  .mobile-indicator { @apply pointer-events-none absolute inset-y-0 left-2 flex items-center px-0.5; width: calc((100% - 1rem) / 5); }
+  .mobile-indicator > span { @apply h-16 w-full rounded-full bg-white; }
   .mobile-tab svg { @apply size-5; }
   .mobile-tab-action { @apply relative; }
   .mobile-add-button { @apply -mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-paper; }
@@ -169,9 +171,14 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  .btn, .mobile-tab, .mobile-add-button, .nav-item, main li button { transition: transform 120ms ease, opacity 120ms ease, background-color 150ms ease; }
+  .btn, .mobile-add-button, .nav-item, main li button { transition: transform 120ms ease, opacity 120ms ease, background-color 150ms ease; }
   .btn:active:not(:disabled), .mobile-add-button:active { transform: scale(.96); }
   .mobile-tab:active, .nav-item:active, main li button:active { opacity: .6; }
+  .mobile-indicator { transition: transform 420ms cubic-bezier(.32, .72, 0, 1); }
+  .mobile-tab { transition: color 200ms ease, opacity 120ms ease; }
+  .mobile-tab[aria-current] svg { animation: tab-pop 380ms cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes tab-pop { from { transform: scale(.7); } to { transform: scale(1); } }
+  .page-view { animation: none; }
   dialog.sheet[open] { animation: sheet-up 340ms cubic-bezier(.32, .72, 0, 1); }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }

@@ -8,7 +8,7 @@
   <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError"
     :has-legacy="legacyAvailable" :can-reopen="canReopen" @reopen="reopen" @create="createClassroom" />
   <div v-else class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
-    <div class="mx-auto w-full max-w-7xl px-4 pb-5 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-7 sm:py-8 xl:px-10">
+    <div class="mx-auto w-full max-w-7xl overflow-x-clip px-4 pb-5 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-7 sm:py-8 xl:px-10">
       <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
       <Header :view="view" @navigate="navigate" @add="openAdd" @batch="openBatch" @expense="newExpense" />
       <p v-if="cloudConfigured && cloudError" role="alert" class="mb-4 rounded-lg border border-danger bg-red-50 px-4 py-3 text-sm text-danger">
@@ -93,14 +93,29 @@ const showReport = name => {
   navigate('reports');
   reportFund.value = name;
 };
+// Order of the sections, used to slide the next page in from the matching side.
+const order = ['dashboard', 'records', 'students', 'funds', 'reports', 'settings'];
+const slideIn = (direction) => {
+  if (!window.matchMedia('(max-width: 1023px) and (prefers-reduced-motion: no-preference)').matches) return;
+  const options = { duration: 360, easing: 'cubic-bezier(.32, .72, 0, 1)' };
+  document.getElementById('workspace')?.animate(
+    [{ opacity: 0, transform: `translateX(${direction * 28}px)` }, { opacity: 1, transform: 'none' }], options);
+  document.getElementById('page-title')?.animate(
+    [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], options);
+};
 const navigate = (id) => {
+  const from = order.indexOf(view.value);
   reportFund.value = '';
   if (id === 'expenses') {
     records.value.resetFilters('expense');
     id = 'records';
   }
   view.value = id;
-  nextTick(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
+  const direction = Math.sign(order.indexOf(id) - from);
+  nextTick(() => {
+    document.getElementById('page-title')?.focus({ preventScroll: true });
+    if (direction) slideIn(direction);
+  });
   window.scrollTo(0, 0);
 };
 const showStudents = (name) => {
