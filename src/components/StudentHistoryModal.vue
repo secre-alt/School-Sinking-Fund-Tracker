@@ -1,50 +1,74 @@
 <template>
-  <BaseDialog :show="show" :title="student || 'History'" wide @close="$emit('close')">
-    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p class="text-sm text-muted">Total contributed</p>
-        <p class="text-2xl font-semibold tabular-nums">₱{{ formatCurrency(total) }}</p>
-      </div>
-      <button type="button" class="btn-secondary" @click="print">Print</button>
+  <BaseDialog :show="show" :title="student || 'Payment history'" wide bottom @close="$emit('close')">
+    <label class="block">
+      <span class="label">Payment history for</span>
+      <select v-model="fund" class="field">
+        <option value="">All funds</option>
+        <option v-for="name in categories" :key="name">{{ name }}</option>
+      </select>
+    </label>
+    <div class="receipt my-4">
+      <p>Total contributed <strong>{{ peso(history.total) }}</strong></p>
+      <template v-if="target">
+        <p>Target <strong>{{ peso(target) }}</strong></p>
+        <p>{{ balance < 0 ? 'Above target' : 'Due' }} <strong>{{ peso(Math.abs(balance)) }}</strong></p>
+      </template>
+      <p v-else-if="fund">No target set for this fund.</p>
     </div>
-
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-ink">
-        <tr><th scope="col" class="th">Date</th><th scope="col" class="th">Category</th><th scope="col" class="th !pr-0 text-right">Amount</th></tr>
-      </thead>
-      <tbody class="divide-y divide-rule">
-        <tr v-if="!entries.length"><td colspan="3" class="py-6 text-center text-muted">No payments yet.</td></tr>
-        <tr v-for="c in entries" :key="c.id">
-          <td class="whitespace-nowrap py-3 pr-4">{{ formatDate(c.date) }}</td>
-          <td class="py-3 pr-4">{{ c.fundCategory }}</td>
-          <td class="whitespace-nowrap py-3 text-right tabular-nums">₱{{ formatCurrency(c.amount) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <p v-if="!history.entries.length" class="py-6 text-center text-muted">No payments yet.</p>
+    <ul v-else class="divide-y divide-rule text-sm">
+      <li v-for="entry in history.entries" :key="entry.id" class="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div class="min-w-0 [overflow-wrap:anywhere]">{{ entry.fundCategory }}
+          <p class="text-xs text-muted">{{ formatDate(entry.date) }}</p>
+        </div>
+        <span class="money font-semibold text-paid">{{ peso(entry.amount) }}</span>
+      </li>
+    </ul>
+    <p v-if="blocked" role="alert" class="text-sm text-danger">Allow pop-ups to open the printable history.</p>
+    <div class="form-actions">
+      <button class="btn-secondary" @click="print">Print</button>
+      <button class="btn-primary" @click="pay">Record payment</button>
+    </div>
   </BaseDialog>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from './BaseDialog.vue';
-import { ledger } from '../store';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { categories, data, ledger } from '../store';
+import { peso, formatDate } from '../utils/formatters';
 import { escapeHtml, printDocument } from '../utils/files';
-import { sum } from '../utils/ledger';
+import { studentHistory } from '../utils/students';
 
-const props = defineProps({ show: Boolean, student: String });
-defineEmits(['close']);
-
-const entries = computed(() => ledger.value.filter((c) => c.studentName === props.student).reverse());
-const total = computed(() => sum(entries.value));
-
+const props = defineProps({ show: Boolean, student: String, initialCategory: String });
+const emit = defineEmits(['close', 'payment']);
+const fund = ref('');
+const blocked = ref(false);
+watch(() => props.show, show => {
+  if (show) {
+    fund.value = props.initialCategory || '';
+    blocked.value = false;
+  }
+});
+watch(categories, names => { if (!names.includes(fund.value)) fund.value = ''; });
+const history = computed(() => studentHistory(ledger.value, props.student, fund.value));
+const target = computed(() => fund.value && data.targets[fund.value]);
+const balance = computed(() => Math.round((target.value - history.value.total) * 100) / 100);
+const pay = async () => {
+  const payment = { studentName: props.student, fundCategory: fund.value };
+  emit('close');
+  await nextTick();
+  emit('payment', payment);
+};
 const print = () => {
-  const rows = entries.value
-    .map((c) => `<tr><td>${formatDate(c.date)}</td><td>${escapeHtml(c.fundCategory)}</td><td class="n">₱${formatCurrency(c.amount)}</td></tr>`)
+  const rows = history.value.entries
+    .map(c => `<tr><td>${formatDate(c.date)}</td><td>${escapeHtml(c.fundCategory)}</td><td class="n">${peso(c.amount)}</td></tr>`)
     .join('');
-  printDocument(`Contribution history - ${props.student}`,
-    `<h1>Contribution history for ${escapeHtml(props.student)}</h1><p>Generated on ${new Date().toLocaleDateString('en-PH')}</p>
-    <table><tr><th>Date</th><th>Category</th><th class="n">Amount</th></tr>${rows}</table>
-    <p><strong>Total contributions: ₱${formatCurrency(total.value)}</strong></p>`);
+  const details = target.value ? `<p>Target ${peso(target.value)} · ${balance.value < 0 ? 'Above target' : 'Due'} ${peso(Math.abs(balance.value))}</p>` : '';
+  blocked.value = !printDocument(`Contribution history - ${props.student}`,
+    `<h1>Contribution history for ${escapeHtml(props.student)}</h1>
+    <p>${escapeHtml(fund.value || 'All funds')} · Generated on ${new Date().toLocaleDateString('en-PH')}</p>
+    <table><tr><th>Date</th><th>Fund</th><th class="n">Amount</th></tr>${rows}</table>
+    <p><strong>Total contributions ${peso(history.value.total)}</strong></p>${details}`);
 };
 </script>

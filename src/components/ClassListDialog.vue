@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :show="show" title="Class list" @close="$emit('close')">
+  <BaseDialog wide bottom :show="show" title="Class list" @close="$emit('close')">
     <form class="mb-4" @submit.prevent="add">
       <label class="block">
         <span class="label">Add students, one name per line</span>
@@ -10,14 +10,16 @@
 
     <p aria-live="polite" class="text-sm" :class="error ? 'text-danger' : 'text-muted'">{{ error || message }}</p>
 
-    <ul class="divide-y divide-rule border-t border-ink">
-      <li v-for="name in students" :key="name" class="py-1">
-        <form v-if="editing === name" class="flex gap-2" @submit.prevent="rename(name)">
-          <input v-model="newName" type="text" class="field" :aria-label="`New name for ${name}`" />
+    <input v-if="students.length" v-model="query" class="field my-3" type="search" aria-label="Search class list" placeholder="Search class list" />
+    <p v-if="query && !matches.length" class="py-3 text-muted">No matching students.</p>
+    <ul class="divide-y divide-rule border-t border-rule">
+      <li v-for="name in matches" :key="name" class="py-1">
+        <form v-if="editing === name" class="flex flex-wrap gap-2" @submit.prevent="rename(name)">
+          <input v-model="newName" type="text" class="field sm:flex-1" :aria-label="`New name for ${name}`" />
           <button type="submit" class="btn-secondary">Save</button>
           <button type="button" class="link" @click="editing = ''">Cancel</button>
         </form>
-        <div v-else class="flex items-center justify-between gap-2">
+        <div v-else class="flex flex-wrap items-center justify-between gap-2">
           <span class="min-w-0 break-words">{{ name }}</span>
           <span class="flex shrink-0 gap-3">
             <button type="button" class="link" :aria-label="`Rename ${name}`" @click="startRename(name)">Rename</button>
@@ -31,23 +33,27 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import BaseDialog from './BaseDialog.vue';
 import { addStudents, data, removeStudent, renameStudent, students } from '../store';
 import { nameKey } from '../utils/ledger';
 
 const props = defineProps({ show: Boolean });
 defineEmits(['close']);
+const query = ref('');
+const matches = computed(() => students.value.filter(name => nameKey(name).includes(nameKey(query.value))));
 const draft = ref('');
 const editing = ref('');
 const newName = ref('');
 const error = ref('');
 const message = ref('');
 
-watch(() => props.show, () => { draft.value = ''; editing.value = ''; error.value = ''; message.value = ''; });
+watch(() => props.show, () => { query.value = ''; draft.value = ''; editing.value = ''; error.value = ''; message.value = ''; });
 
-const hasPayments = (name) => data.contributions.some((c) => nameKey(c.studentName) === nameKey(name));
+const paidNames = computed(() => new Set(data.contributions.map(c => nameKey(c.studentName))));
+const hasPayments = name => paidNames.value.has(nameKey(name));
 const add = () => {
+  query.value = '';
   const added = addStudents(draft.value.split('\n'));
   error.value = '';
   message.value = `Added ${added} ${added === 1 ? 'student' : 'students'}.`;

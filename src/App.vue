@@ -10,7 +10,7 @@
         <div v-show="view !== 'dashboard'" class="panel">
           <RecordsView ref="records" v-show="view === 'records'" v-model:category="category"
             @add="openAdd" @expense="openExpense" @add-funds="addFunds" @edit="editContribution" />
-          <StudentsView v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
+          <StudentsView ref="studentList" @payment="addFunds" @batch="openBatch" v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
           <SettingsView v-show="view === 'settings'" />
         </div>
       </main>
@@ -28,7 +28,7 @@
     <ExpensesView ref="expenses" />
     <ContributionForm :show="showForm" :contribution="current" @close="showForm = false" />
     <BatchForm :show="showBatch" :initial-category="activeFund" @close="showBatch = false" />
-    <StudentHistoryModal :show="!!selectedStudent" :student="selectedStudent" @close="selectedStudent = ''" />
+    <StudentHistoryModal :initial-category="studentCategory" @payment="addFunds" :show="!!selectedStudent" :student="selectedStudent" @close="selectedStudent = ''" />
   </div>
 </template>
 
@@ -48,6 +48,7 @@ import { categories, storageWarning, toast, undos } from './store';
 import { today } from './utils/formatters';
 
 const view = ref('dashboard');
+const studentList = ref(null);
 const studentCategory = ref('');
 const expenses = ref(null);
 const records = ref(null);
@@ -60,6 +61,7 @@ const navigate = (id) => {
   window.scrollTo(0, 0);
 };
 const showStudents = (name) => {
+  studentList.value.resetFilters();
   studentCategory.value = name;
   navigate('students');
 };

@@ -1,82 +1,109 @@
 <template>
   <div>
-    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-      <label class="flex-1">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="panel-title">Class list <span class="text-sm font-normal text-muted">({{ students.length }})</span></h2>
+      <div class="flex flex-wrap gap-2">
+        <button v-if="students.length" class="btn-secondary gap-2 sm:hidden max-[480px]:hidden" @click="$emit('batch')"><UsersRound class="size-4" />Batch entry</button>
+        <button class="btn-secondary gap-2" @click="showClassList = true"><ListPlus class="size-4" />{{ students.length ? 'Edit class list' : 'Add class list' }}</button>
+      </div>
+    </div>
+    <div class="my-4 grid gap-2 sm:grid-cols-2">
+      <label class="min-w-0">
         <span class="label">Payment status for</span>
         <select v-model="category" class="field">
-          <option value="">All categories (totals only)</option>
-          <option v-for="name in categories" :key="name" :value="name">{{ name }}</option>
+          <option value="">All funds</option>
+          <option v-for="name in categories" :key="name">{{ name }}</option>
         </select>
       </label>
-      <label v-if="category" class="sm:w-44">
-        <span class="label">Show</span>
-        <select v-model="filter" class="field">
-          <option value="">Everyone</option>
-          <option value="unpaid">Unpaid</option>
-          <option v-if="target" value="partial">Partly paid</option>
-          <option value="paid">Paid</option>
-        </select>
+      <label class="min-w-0">
+        <span class="label max-sm:sr-only">Find a student</span>
+        <input v-model="search" class="field" type="search" placeholder="Search by name" />
       </label>
-      <button type="button" class="btn-secondary" @click="showClassList = true">Edit class list</button>
     </div>
 
-    <p v-if="category && students.length" class="mb-3 text-sm text-muted" aria-live="polite">
-      <template v-if="target">Target {{ peso(target) }} each. </template>
-      <template v-else>No target set (add one in Settings). </template>
-      {{ count('paid') }} paid<template v-if="target">, {{ count('partial') }} partly paid</template>, {{ count('unpaid') }} unpaid.
-    </p>
-
-    <div v-if="!students.length" class="border-t border-ink py-12 text-center">
-      <p class="mb-4 text-muted">Add your class list to see who has and hasn't paid.</p>
-      <button type="button" class="btn-primary" @click="showClassList = true">Add class list</button>
+    <div v-if="!students.length" class="border-t border-rule py-12 text-center text-muted">
+      Add names to your class list to start tracking payments.
     </div>
-    <p v-else-if="!visible.length" class="border-t border-ink py-12 text-center text-muted">No students match.</p>
-    <table v-else class="w-full text-left text-sm">
-      <thead class="border-b border-ink">
-        <tr>
-          <th scope="col" class="th">Student</th>
-          <th v-if="category" scope="col" class="th">Status</th>
-          <th scope="col" class="th !pr-0 text-right">{{ category ? 'Paid' : 'Total paid' }}</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-rule border-b border-rule">
-        <tr v-for="row in visible" :key="row.name" class="hover:bg-paper">
-          <td class="py-2 pr-4">
-            <button type="button" class="link !justify-start break-all text-left underline" @click="$emit('history', row.name)">{{ row.name }}</button>
-          </td>
-          <td v-if="category" class="py-2 pr-4" :class="statusClass[row.status]">
-            {{ statusLabel[row.status] }}<span v-if="row.status === 'partial'" class="block whitespace-nowrap text-muted">{{ peso(row.owed) }} due</span>
-          </td>
-          <td class="whitespace-nowrap py-2 text-right font-medium tabular-nums">{{ peso(row.paid) }}</td>
-        </tr>
-      </tbody>
-    </table>
-
+    <template v-else>
+      <dl class="grid gap-2 rounded-xl bg-paper p-3 text-sm sm:grid-cols-3 sm:p-4">
+        <div class="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between">
+          <dt class="text-muted">{{ category ? 'Target per student' : 'Students with payments' }}</dt>
+          <dd class="money sm:mt-1 sm:text-lg font-semibold">{{ category ? (target ? peso(target) : 'No target') : contributors }}</dd>
+        </div>
+        <div class="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between">
+          <dt class="text-muted">{{ category ? 'Fund collected' : 'Collected across all funds' }}</dt>
+          <dd class="money sm:mt-1 sm:text-lg font-semibold text-paid">{{ peso(collected) }}</dd>
+        </div>
+        <div v-if="target" class="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between">
+          <dt class="text-muted">Outstanding</dt>
+          <dd class="money sm:mt-1 sm:text-lg font-semibold">{{ peso(totalDue(rows)) }}</dd>
+        </div>
+        <div v-else class="self-center text-muted">
+          {{ category ? 'Any payment counts as paid. Set a target in Settings to track balances.' : 'Choose a fund to see payment status and balances.' }}
+        </div>
+      </dl>
+      <div v-if="category" role="group" aria-label="Payment status" class="mt-3 flex flex-wrap gap-1.5">
+        <button v-for="tab in tabs" :key="tab.id" :aria-pressed="filter === tab.id"
+          class="min-h-11 rounded-lg border px-2 text-xs font-medium sm:px-3 sm:text-sm"
+          :class="filter === tab.id ? 'border-navy bg-navy text-white' : 'border-rule text-muted hover:bg-paper'"
+          @click="filter = tab.id">{{ tab.label }} · {{ tab.count }}</button>
+      </div>
+      <div class="sm:my-3 flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <p aria-live="polite">Showing {{ visible.length }} of {{ rows.length }} students</p>
+        <button v-if="search || filter" class="link text-paid" @click="resetFilters">Clear filters</button>
+      </div>
+      <p v-if="!visible.length" class="border-t border-rule py-10 text-center text-muted">No students match these filters.</p>
+      <ul v-else class="divide-y divide-rule border-y border-rule" aria-label="Student payments">
+        <li v-for="row in visible" :key="row.name" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm max-sm:grid max-sm:grid-cols-[1fr_auto]">
+          <div class="min-w-0 flex-[1_1_11rem]">
+            <button class="flex min-h-11 max-w-full items-center gap-2 text-left font-semibold hover:underline"
+              :aria-label="'Payment history for ' + row.name" @click="$emit('history', row.name)">
+              <span class="min-w-0 [overflow-wrap:anywhere]">{{ row.name }}</span><ChevronRight class="size-4 shrink-0 text-muted" />
+            </button>
+            <span v-if="category" class="inline-block rounded-full px-2 py-1 text-xs font-medium" :class="statusClass[row.status]">{{ labels[row.status] }}</span>
+          </div>
+          <div class="flex min-w-0 max-sm:col-span-2 max-sm:row-start-2 flex-[1_1_12rem] justify-between gap-3 sm:justify-end sm:gap-8 sm:text-right">
+            <p class="money"><span class="block text-xs text-muted">{{ category ? 'Paid' : 'Total paid' }}</span>{{ peso(row.paid) }}</p>
+            <p v-if="target" class="money sm:basis-24" :class="row.owed && 'font-semibold'"><span class="block text-xs font-normal text-muted">Due</span>{{ peso(row.owed) }}</p>
+          </div>
+          <button class="btn-secondary gap-1 !px-3 max-sm:col-start-2 max-sm:row-start-1" :aria-label="'Record payment for ' + row.name"
+            @click="$emit('payment', { studentName: row.name, fundCategory: category })"><Plus class="size-4" />Payment</button>
+        </li>
+      </ul>
+    </template>
     <ClassListDialog :show="showClassList" @close="showClassList = false" />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { ChevronRight, ListPlus, Plus, UsersRound } from 'lucide-vue-next';
 import ClassListDialog from './ClassListDialog.vue';
 import { categories, data, ledger, students } from '../store';
 import { peso } from '../utils/formatters';
-import { nameKey, paymentStatus, sum } from '../utils/ledger';
+import { sum } from '../utils/ledger';
+import { filterStudents, studentRows, totalDue } from '../utils/students';
 
-defineEmits(['history']);
+defineEmits(['history', 'payment', 'batch']);
 const category = defineModel('category', { default: '' });
 const filter = ref('');
+const search = ref('');
 const showClassList = ref(false);
-const statusLabel = { paid: 'Paid', partial: 'Partly paid', unpaid: 'Unpaid' };
-const statusClass = { paid: 'text-paid', partial: 'text-amber-800', unpaid: 'text-danger' };
-
-watch(category, () => { filter.value = ''; });
-watch(categories, (names) => { if (category.value && !names.includes(category.value)) category.value = ''; });
-
-const target = computed(() => data.targets[category.value]);
-const rows = computed(() => (category.value
-  ? paymentStatus(students.value, ledger.value, category.value, target.value)
-  : students.value.map((name) => ({ name, paid: sum(ledger.value.filter((c) => nameKey(c.studentName) === nameKey(name))) }))));
-const visible = computed(() => rows.value.filter((r) => !filter.value || r.status === filter.value));
-const count = (status) => rows.value.filter((r) => r.status === status).length;
+const labels = { paid: 'Paid', partial: 'Partly paid', unpaid: 'Unpaid' };
+const statusClass = { paid: 'bg-emerald-50 text-paid', partial: 'bg-amber-50 text-amber-900', unpaid: 'bg-rose-50 text-danger' };
+const target = computed(() => category.value && data.targets[category.value]);
+const rows = computed(() => studentRows(students.value, ledger.value, category.value, target.value));
+const collected = computed(() => sum(ledger.value.filter(c => !category.value || c.fundCategory === category.value)));
+const contributors = computed(() => rows.value.filter(row => row.paid > 0).length);
+const visible = computed(() => filterStudents(rows.value, search.value, filter.value));
+const tabs = computed(() => [
+  { id: '', label: 'Everyone', count: rows.value.length },
+  ...Object.keys(labels).filter(id => id !== 'partial' || target.value).map(id => ({
+    id, label: labels[id], count: rows.value.filter(row => row.status === id).length
+  }))
+]);
+const resetFilters = () => { search.value = ''; filter.value = ''; };
+defineExpose({ resetFilters });
+watch([category, target], () => { filter.value = ''; });
+watch(categories, names => { if (category.value && !names.includes(category.value)) category.value = ''; });
 </script>
