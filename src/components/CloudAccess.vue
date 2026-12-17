@@ -1,13 +1,14 @@
 <template>
-  <main class="intro mx-auto flex min-h-screen w-full max-w-sm flex-col px-8 pb-7 pt-5">
+  <main class="intro flex min-h-screen w-full flex-col">
+    <div class="column mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-4 pt-3">
     <div class="flex h-11 items-center justify-between text-sm font-medium text-muted">
       <button v-if="step > 0" type="button" class="link !text-muted" @click="go(step - 1)">Back</button>
       <span v-else></span>
       <button v-if="step < last" type="button" class="link !text-muted" @click="go(last)">Skip</button>
     </div>
 
-    <div class="stage my-4 flex min-h-[20rem] flex-1 items-center justify-center rounded-[2rem] p-5">
-      <figure class="w-full">
+    <div class="flex flex-1 items-center py-3">
+      <figure class="stage flex w-full flex-col justify-center rounded-[2rem] px-4">
         <div v-if="step === 0" class="card">
           <p class="text-[13px] text-muted">Cash on hand</p>
           <p class="money text-4xl font-semibold">₱4,250.00</p>
@@ -37,8 +38,8 @@
       </figure>
     </div>
 
-    <h1 ref="heading" tabindex="-1" class="headline text-[2.125rem] font-semibold leading-tight outline-none">{{ slide.title }}</h1>
-    <p class="mb-8 mt-3 min-h-[3.125rem] leading-relaxed text-muted">{{ slide.text }}</p>
+    <h1 ref="heading" tabindex="-1" class="headline mt-2 text-[2.125rem] font-semibold leading-tight outline-none">{{ slide.title }}</h1>
+    <p class="copy mb-6 mt-3 min-h-[3.25rem] leading-relaxed text-muted">{{ slide.text }}</p>
 
     <p v-if="error" role="alert" class="mb-4 text-sm text-danger">{{ error }}</p>
 
@@ -58,7 +59,7 @@
       </button>
     </div>
 
-    <div class="min-h-[5.5rem] pt-1 text-right text-[13px] text-muted">
+    <div class="foot min-h-[2.5rem] pt-2 text-right text-[13px] text-muted">
       <template v-if="step === last">
         <template v-if="canReopen">
           <button type="button" class="link" :disabled="busy" @click="createNew">Set up a new classroom instead</button>
@@ -69,6 +70,7 @@
         </template>
         <p class="mt-1">Have a classroom? Scan its QR.</p>
       </template>
+    </div>
     </div>
   </main>
 </template>
@@ -122,16 +124,32 @@ const createNew = () => {
 
 <style scoped>
 .intro { background: var(--surface, #fff); min-height: 100dvh; }
-.stage { background: #edf1f7; }
+/* One height for all three steps, so the text does not jump between them. */
+.stage { background: #edf1f7; height: 25rem; }
 :global([data-theme="dark"] .stage) { background: var(--paper); }
 .card { @apply w-full rounded-2xl border border-rule bg-surface p-5 shadow-lg shadow-slate-900/5; }
 .bar { background: var(--action, #14213d); }
 .headline { font-family: 'Source Serif 4', Georgia, serif; text-wrap: balance; }
 .due { color: #92400e; }
 :global([data-theme="dark"] .due) { color: #ffda8a; }
-@media (min-width: 640px) {
-  .intro { background: transparent; }
-  .stage { flex: none; height: 27rem; }
-  .intro { justify-content: center; }
+
+/* Tall phones: larger graphic, so there is no empty band above the headline. */
+@media (min-height: 860px) and (min-width: 400px) {
+  .stage { height: 30rem; }
+  .card { zoom: 1.12; }
+}
+
+/* Short screens: tighten everything so the button stays in view. */
+@media (max-height: 760px) {
+  .stage { height: 17.5rem; }
+  .card { padding: .875rem 1rem; }
+  .card li { height: 2.25rem; }
+  .card .mt-4 { margin-top: .625rem; }
+  .card svg { width: 112px; height: 112px; }
+  .headline { font-size: 1.75rem; }
+  .copy { margin-bottom: 1rem; font-size: .9375rem; }
+}
+@media (max-height: 620px) {
+  .stage { display: none; }
 }
 </style>
