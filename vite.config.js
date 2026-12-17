@@ -10,7 +10,7 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       // Keep the original install URL. Vite emits the manifest link and registration.
       manifestFilename: 'manifest.json',
       includeAssets: ['robots.txt'],
@@ -44,6 +44,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Take control on first install; later versions wait until the person taps Update now.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         runtimeCaching: [
           {

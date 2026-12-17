@@ -51,6 +51,7 @@
     <StudentHistoryModal :initial-category="studentCategory" @payment="addFunds" :show="!!selectedStudent" :student="selectedStudent" @close="selectedStudent = ''" />
   </div>
   <ConfirmSheet />
+  <UpdateBanner />
 </template>
 
 <script setup>
@@ -68,6 +69,7 @@ import SettingsView from './components/SettingsView.vue';
 import ContributionForm from './components/ContributionForm.vue';
 import AppMessages from './components/AppMessages.vue';
 import ConfirmSheet from './components/ConfirmSheet.vue';
+import UpdateBanner from './components/UpdateBanner.vue';
 import Notice from './components/Notice.vue';
 import { download } from './utils/files';
 import AppSkeleton from './components/AppSkeleton.vue';
