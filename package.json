@@ -14,7 +14,8 @@
     "tailwind:init": "tailwindcss init -p",
     "postinstall": "npx rollup --version",
     "build:tailwind": "tailwindcss -i ./src/assets/main.css -o ./dist/assets/tailwind.css --minify",
-    "test:browser": "npm run build && node tests/browser.mjs"
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "test:vault": "node tests/vault-browser.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",

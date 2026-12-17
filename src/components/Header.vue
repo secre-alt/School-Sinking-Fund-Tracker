@@ -14,8 +14,8 @@
     </nav>
     <div class="mt-auto pt-10">
       <button class="w-full rounded-xl bg-paper p-4 text-left text-sm hover:bg-slate-100" @click="go('settings')">
-        <span class="flex items-center gap-2 font-semibold"><HardDrive class="size-4" />Browser storage</span>
-        <span class="mt-2 block text-muted">Records stay on this device. Download a backup regularly.</span>
+        <span class="flex items-center gap-2 font-semibold"><HardDrive class="size-4" />{{ supabaseConfigured ? 'Private cloud' : 'Browser storage' }}</span>
+        <span class="mt-2 block text-muted">{{ supabaseConfigured ? 'Records sync with your private access code.' : 'Records stay on this device. Download a backup regularly.' }}</span>
       </button>
     </div>
   </aside>
@@ -56,7 +56,7 @@
       </button>
       <button class="nav-item" @click="sheet = 'About'"><Info />About</button>
     </template>
-    <p v-else class="text-muted">Track student contributions, payments and expenses. Records are stored only in this browser. Download a backup from Settings regularly.</p>
+    <p v-else class="text-muted">Track student contributions, payments and expenses. {{ supabaseConfigured ? 'Records sync using your private access code.' : 'Records are stored only in this browser.' }} Download a backup from Settings regularly.</p>
   </BaseDialog>
 </template>
 
@@ -64,6 +64,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { ArrowUpRight, FileText, Layers, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
+import { supabaseConfigured } from '../supabase';
 
 const props = defineProps({ view: String });
 const emit = defineEmits(['navigate', 'add', 'batch', 'expense']);
@@ -93,3 +94,4 @@ const action = async (name) => {
   emit(name);
 };
 </script>
+

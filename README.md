@@ -82,17 +82,25 @@ npm run dev
 npm run build
 ```
 
-### Optional Supabase cloud database
+### Supabase private access code
 
-Supabase adds email/password sign-in and syncs each account's records across that account's devices. Each account can access only its own records through row-level security. Multiple staff accounts do not share data.
+Cloud mode opens with a private access code. Email and password accounts are unnecessary. Everyone with the code can read and edit the same ledger. Use HTTPS and share the code through a secure channel.
 
-1. Create a Supabase project.
-2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. Never use a `service_role` key in this app.
-4. Restart the Vite server, create an account, and choose whether to import the records already saved in this browser.
-5. For Netlify, set the same two variables in the site's environment settings and redeploy.
+1. In the Supabase SQL Editor, run [supabase/access-code.sql](./supabase/access-code.sql). It adds a private ledger table and restricted functions. Existing `fund_data` account records remain untouched.
+2. Run [supabase/create-access-code.sql](./supabase/create-access-code.sql) once. Save the returned 64-character code in a password manager. Each run creates a separate empty ledger. Keep the result private.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` or in your Vercel/Netlify project environment variables. Use the project URL and publishable or legacy anon key. Never use a secret or service-role key in the frontend.
+4. Rebuild and redeploy. Enter the same private code on each trusted device. The optional remember setting saves the code and a browser copy on that device. Lock records in Settings to remove the remembered code and its cloud cache.
+5. For old browser-only records, open an empty ledger on the same browser and use **Import old records** when offered. If records came from the previous account-based cloud version, export a JSON backup there and restore it in the new version. Existing cloud accounts are not migrated automatically.
 
-The database stores each account's app data as one JSON document. Changes sync automatically from the active device; use **Settings → Database account → Refresh from cloud** on another device to load the latest version. Revision checks detect simultaneous edits instead of silently overwriting one device with another. Keep using the built-in backups.
+Use **Settings → Refresh from cloud** to fetch changes made on another device. Concurrent edits are detected using revisions. Download a backup before replacing local changes after a conflict. Keep backups regularly.
+
+The access code is a bearer credential. Anyone who obtains it can edit the ledger. If it is exposed, an administrator can use [supabase/rotate-access-code.sql](./supabase/rotate-access-code.sql) to replace it and distribute the new code securely. Restrict access to the Supabase project and use service-level abuse protection for public deployments.
+
+To run the mocked cloud browser checks after installing Chromium
+
+```bash
+node tests/vault-browser.mjs
+```
 
 ### Regression and accessibility checks
 
@@ -115,3 +123,4 @@ For device testing, open the production build over HTTPS, install the app, switc
 network and reopen it. Use sample records to check that a payment survives a restart.
 Verify keyboard focus, screen reader announcements, the phone keyboard and the print dialog
 on the devices your organization uses.
+
