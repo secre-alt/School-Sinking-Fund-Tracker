@@ -4,7 +4,8 @@
       Supabase is only partly configured. Set both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, or remove both to use local-only mode.
     </p>
   </div>
-  <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError" @unlock="unlock" />
+  <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError"
+    :has-legacy="legacyAvailable" @unlock="unlock" @create="createClassroom" />
   <div v-else class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
     <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8 xl:px-10">
       <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
@@ -32,6 +33,7 @@
           <ReportsView class="page-view" v-if="view === 'reports'" :initial-fund="reportFund" />
           <SettingsView class="page-view" v-show="view === 'settings'"
             :cloud-configured="cloudConfigured" :cloud-status="cloudStatus" :cloud-error="cloudError"
+            :access-code="accessCode" :access-qr-url="accessQrUrl"
             @sign-out="lock" @retry-sync="retry"
             @reload-cloud="reloadCloud" />
         </div>
@@ -76,7 +78,7 @@ const cloudConfigured = supabaseConfigured;
 const supabaseConfigIncomplete = supabaseConfigIsIncomplete;
 const {
   ready: vaultReady, busy: vaultBusy, status: cloudStatus, error: cloudError,
-  canImport, unlock, retry, reload: reloadCloud, lock, importLegacy
+  canImport, legacyAvailable, accessCode, unlock, create, retry, reload: reloadCloud, lock, importLegacy
 } = useVault();
 const retrySync = retry;
 const signOut = lock;
@@ -129,6 +131,13 @@ const selectCategory = (name) => {
   records.value.resetFilters();
   category.value = name;
   navigate('records');
+};
+const accessQrUrl = computed(() => accessCode.value
+  ? `${window.location.origin}${window.location.pathname}#vault=${accessCode.value}`
+  : '');
+const createClassroom = async (importExisting) => {
+  await create(importExisting);
+  if (vaultReady.value) navigate('settings');
 };
 </script>
 

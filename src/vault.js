@@ -30,6 +30,8 @@ export function useVault() {
   const status = ref('locked');
   const error = ref('');
   const canImport = ref(false);
+  const legacyAvailable = ref(Boolean(readLegacyBackup()));
+  const accessCode = ref('');
   let code = '', cacheKey = '', remember = false, revision = 0, synced = '';
   let timer, writing = false, initializing = false;
   const cache = () => {
@@ -107,6 +109,7 @@ export function useVault() {
       const localPayload = saved?.dirty ? parseBackup(JSON.stringify(saved.payload)) : null;
       initializing = true;
       code = candidate;
+      accessCode.value = candidate;
       cacheKey = key;
       remember = input.remember;
       revision = localPayload ? Number(saved.revision) : Number(row.revision);
@@ -116,6 +119,8 @@ export function useVault() {
       status.value = localPayload && !offline && revision !== Number(row.revision) ? 'conflict' : offline ? 'offline' : 'synced';
       if (status.value === 'conflict') error.value = 'Another device changed these records. Back up your changes before reloading.';
       if (offline) error.value = 'Offline browser copy opened. Retry sync when connected.';
+      const linkCode = new URLSearchParams(window.location.hash.slice(1)).get('vault');
+      if (linkCode === candidate) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
       try {
         if (remember) localStorage.setItem(rememberedKey, candidate);
         else localStorage.removeItem(rememberedKey);
@@ -130,6 +135,50 @@ export function useVault() {
       error.value = 'Could not open the ledger. Check your connection and the code.';
     } finally {
       initializing = false;
+      busy.value = false;
+    }
+  };
+  const create = async (importExisting = false) => {
+    if (!supabase || busy.value || ready.value) return;
+    if (!window.isSecureContext || !crypto?.getRandomValues) {
+      error.value = 'Create a classroom code over HTTPS so it is generated securely.';
+      return;
+    }
+    busy.value = true;
+    error.value = '';
+    try {
+      const legacy = importExisting ? readLegacyBackup() : null;
+      if (importExisting && !legacy) throw new Error('No old browser records are available to import.');
+      const payload = legacy ? parseBackup(JSON.stringify(legacy)) : empty();
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const candidate = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const { data: nextRevision, error: problem } = await supabase.rpc('fund_vault_create', {
+        p_code: candidate, p_payload: payload
+      });
+      if (problem) throw problem;
+      if (!Number.isSafeInteger(Number(nextRevision)) || Number(nextRevision) < 1) {
+        throw new Error('The database did not return a valid revision.');
+      }
+      code = candidate;
+      accessCode.value = candidate;
+      cacheKey = cachePrefix + await fingerprint(candidate);
+      remember = true;
+      revision = Number(nextRevision);
+      restore(payload);
+      synced = canonical(payload);
+      ready.value = true;
+      status.value = 'synced';
+      canImport.value = false;
+      legacyAvailable.value = false;
+      try {
+        localStorage.setItem(rememberedKey, candidate);
+      } catch {
+        error.value = 'Classroom created, but this browser could not remember its code. Save the recovery QR now.';
+      }
+      cache();
+    } catch (problem) {
+      error.value = `Could not create a classroom code: ${problem.message}`;
+    } finally {
       busy.value = false;
     }
   };
@@ -176,7 +225,7 @@ export function useVault() {
     initializing = true;
     restore(empty());
     initializing = false;
-    code = ''; cacheKey = ''; remember = false; revision = 0; synced = '';
+    code = ''; accessCode.value = ''; cacheKey = ''; remember = false; revision = 0; synced = '';
     canImport.value = false;
     status.value = 'locked';
     error.value = '';
@@ -191,6 +240,11 @@ export function useVault() {
   onMounted(() => {
     window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('online', onOnline);
+    const qrCode = new URLSearchParams(window.location.hash.slice(1)).get('vault');
+    if (validCode(qrCode)) {
+      unlock({ code: qrCode, remember: true });
+      return;
+    }
     let saved;
     try { saved = localStorage.getItem(rememberedKey); } catch { return; }
     if (saved && supabase) unlock({ code: saved, remember: true });
@@ -200,5 +254,5 @@ export function useVault() {
     window.removeEventListener('beforeunload', beforeUnload);
     window.removeEventListener('online', onOnline);
   });
-  return { ready, busy, status, error, canImport, unlock, retry, reload, lock, importLegacy };
+  return { ready, busy, status, error, canImport, legacyAvailable, accessCode, unlock, create, retry, reload, lock, importLegacy };
 }

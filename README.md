@@ -84,17 +84,17 @@ npm run build
 
 ### Supabase private access code
 
-Cloud mode opens with a private access code. Email and password accounts are unnecessary. Everyone with the code can read and edit the same ledger. Use HTTPS and share the code through a secure channel.
+Cloud mode uses private classroom access codes; email and password accounts are unnecessary. Anyone with a classroom's code can read and edit that ledger, while other classroom ledgers remain isolated.
 
 1. In the Supabase SQL Editor, run [supabase/access-code.sql](./supabase/access-code.sql). It adds a private ledger table and restricted functions. Existing `fund_data` account records remain untouched.
-2. Run [supabase/create-access-code.sql](./supabase/create-access-code.sql) once. Save the returned 64-character code in a password manager. Each run creates a separate empty ledger. Keep the result private.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` or in your Vercel/Netlify project environment variables. Use the project URL and publishable or legacy anon key. Never use a secret or service-role key in the frontend.
-4. Rebuild and redeploy. Enter the same private code on each trusted device. The optional remember setting saves the code and a browser copy on that device. Lock records in Settings to remove the remembered code and its cloud cache.
-5. For old browser-only records, open an empty ledger on the same browser and use **Import old records** when offered. If records came from the previous account-based cloud version, export a JSON backup there and restore it in the new version. Existing cloud accounts are not migrated automatically.
+2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` or in your Vercel/Netlify project environment variables. Use the project URL and publishable or legacy anon key. Never use a secret or service-role key in the frontend.
+3. Rebuild and redeploy. On the app's access screen, create a classroom code. The app generates a unique random code and saves only its hash in Supabase. It can import old browser records during creation.
+4. Open **Settings → Private cloud access** and save the recovery QR image to the treasurer's phone gallery. Scanning the QR on another device opens the same classroom ledger. If browser storage is cleared, scan the saved QR again.
+5. To open an existing classroom, enter its code or scan its QR. The optional remember setting saves the code and a browser cache on that device. Lock records in Settings to remove the remembered code and local cache.
 
-Use **Settings → Refresh from cloud** to fetch changes made on another device. Concurrent edits are detected using revisions. Download a backup before replacing local changes after a conflict. Keep backups regularly.
+Changes sync automatically. Use **Settings → Refresh from cloud** to fetch changes made on another device. Concurrent edits are detected using revisions. Download a backup before replacing local changes after a conflict.
 
-The access code is a bearer credential. Anyone who obtains it can edit the ledger. If it is exposed, an administrator can use [supabase/rotate-access-code.sql](./supabase/rotate-access-code.sql) to replace it and distribute the new code securely. Restrict access to the Supabase project and use service-level abuse protection for public deployments.
+The QR is a bearer credential. Anyone who obtains it can edit that classroom's ledger, so save and share it carefully. If it is exposed, an administrator can use [supabase/rotate-access-code.sql](./supabase/rotate-access-code.sql) to replace it. Public code creation can be abused to create excess empty ledgers; monitor Supabase usage and configure abuse protections for public deployments.
 
 To run the mocked cloud browser checks after installing Chromium
 

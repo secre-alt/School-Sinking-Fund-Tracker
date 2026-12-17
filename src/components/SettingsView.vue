@@ -3,7 +3,8 @@
     <section aria-labelledby="account-title">
       <h2 id="account-title" class="panel-title">Private cloud access</h2>
       <template v-if="cloudConfigured">
-        <p class="mt-2 text-sm text-muted">This device is using your school's private access code. Anyone with the code can view and edit this ledger.</p>
+        <p class="mt-2 text-sm text-muted">No account is needed. Anyone with this classroom's private QR or code can view and edit its ledger.</p>
+        <ClassroomQr v-if="accessCode" :url="accessQrUrl" />
         <p v-if="cloudStatus === 'synced'" role="status" class="mt-2 text-sm text-paid">All changes are synced.</p>
         <p v-else-if="cloudStatus === 'pending' || cloudStatus === 'saving'" role="status" class="mt-2 text-sm text-muted">Syncing changes…</p>
         <p v-if="cloudError" role="alert" class="mt-2 text-sm text-danger">{{ cloudError }}</p>
@@ -42,7 +43,7 @@
     <section aria-labelledby="backup-title">
       <h2 id="backup-title" class="panel-title">Backup</h2>
       <p class="mt-2 text-sm text-muted">
-        {{ cloudConfigured ? 'Download a backup regularly in case you need to restore your cloud records.' : 'Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.' }}
+        {{ cloudConfigured ? 'Records sync automatically to the classroom cloud ledger. Download a JSON backup for an additional copy.' : 'Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.' }}
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
         <button type="button" class="btn-primary" @click="saveBackup">Download backup</button>
@@ -55,7 +56,7 @@
 
     <section>
       <h2 class="panel-title">About</h2>
-      <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · {{ cloudConfigured ? 'Financial records are synced to your private cloud account.' : 'Financial records are stored locally.' }}</p>
+      <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · {{ cloudConfigured ? 'Financial records are synced to a private classroom ledger.' : 'Financial records are stored locally.' }}</p>
       <nav aria-label="Social media" class="mt-4 flex gap-2">
         <a v-for="social in socials" :key="social.label" :href="social.href" :aria-label="social.label" :title="social.label"
           target="_blank" rel="noopener noreferrer"
@@ -82,6 +83,7 @@
 <script setup>
 import { ref } from 'vue';
 import BaseDialog from './BaseDialog.vue';
+import ClassroomQr from './ClassroomQr.vue';
 import { Facebook, Github, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
 import { version } from '../../package.json';
 import { profile, theme, fields, preferenceError } from '../preferences';
@@ -94,6 +96,8 @@ defineProps({
   cloudConfigured: Boolean,
   cloudStatus: String,
   cloudError: String,
+  accessCode: String,
+  accessQrUrl: String
 });
 defineEmits(['sign-out', 'retry-sync', 'reload-cloud']);
 
