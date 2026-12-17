@@ -45,9 +45,9 @@ try {
     return page;
   }
   async function unlock(page, value = code, remember = false) {
-    await page.getByLabel('Private access code').fill(value);
-    if (remember) await page.getByLabel('Remember on this trusted device').check();
-    await page.getByRole('button', { name: 'Open records' }).click();
+    await page.getByLabel('Access code').fill(value);
+    if (remember) await page.getByLabel('Remember on this device').check();
+    await page.getByRole('button', { name: 'Open classroom' }).click();
   }
   const first = await device();
   await unlock(first, 'b'.repeat(64));
@@ -81,7 +81,7 @@ try {
   assert.equal(row.revision, 2);
   await first.getByRole('button', { name: 'Settings', exact: true }).click();
   await first.getByRole('button', { name: 'Lock records' }).click();
-  await first.getByLabel('Private access code').waitFor();
+  await first.getByLabel('Access code').waitFor();
   const creator = await device();
   await creator.getByRole('button', { name: 'Generate a classroom code' }).click();
   const qr = creator.getByRole('img', { name: 'QR code for this classroom\'s private cloud records' });
