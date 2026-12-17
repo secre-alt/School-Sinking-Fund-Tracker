@@ -1,27 +1,30 @@
 <template>
   <section>
-    <div class="flex items-center gap-4">
-      <div class="size-20 shrink-0 overflow-hidden rounded-full border border-line bg-paper">
-        <img v-if="profileAvatar" :src="profileAvatar" alt="Current profile avatar" class="size-full object-cover" />
+    <div class="flex flex-col items-center text-center">
+      <div class="size-28 overflow-hidden rounded-full bg-paper shadow-lg ring-4 ring-surface">
+        <img v-if="profileAvatar" :src="profileAvatar" alt="Current profile photo" class="size-full object-cover" />
         <CircleUserRound v-else class="size-full p-5 text-muted" aria-hidden="true" />
       </div>
-      <div class="min-w-0">
-        <p class="font-semibold">Profile avatar</p>
-        <p class="mt-1 text-sm text-muted">Photo, camera or a 2D sketch.</p>
-      </div>
+      <p class="mt-4 max-w-full text-2xl font-bold tracking-tight [overflow-wrap:anywhere]">{{ profile.organization || 'Your organization' }}</p>
+      <p class="max-w-full text-sm text-muted [overflow-wrap:anywhere]">{{ profile.section || profile.school || 'Add your class details below' }}</p>
+      <button type="button" class="link !text-[#0066cc] dark-accent" :aria-expanded="choosing" @click="choosing = !choosing">{{ profileAvatar ? 'Change photo' : 'Add photo' }}</button>
     </div>
 
-    <div class="mt-4 grid grid-cols-3 gap-2">
-      <button type="button" class="btn-secondary justify-center px-2" :disabled="cameraBusy" @click="openCamera">
-        <Camera class="size-4" />Camera
+    <div v-if="choosing" class="grid grid-cols-3 gap-2">
+      <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" :disabled="cameraBusy" @click="openCamera">
+        <Camera class="size-6" />Camera
       </button>
-      <button type="button" class="btn-secondary justify-center px-2" @click="galleryInput.click()">
-        <ImagePlus class="size-4" />Gallery
+      <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" @click="galleryInput.click()">
+        <ImagePlus class="size-6" />Gallery
       </button>
-      <button type="button" class="btn-secondary justify-center px-2" @click="openSketch">
-        <Pencil class="size-4" />Sketch
+      <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" @click="openSketch">
+        <Pencil class="size-6" />Sketch
       </button>
     </div>
+    <div v-if="choosing && profileAvatar" class="text-center">
+      <button type="button" class="link !text-danger" @click="profileAvatar = ''">Remove photo</button>
+    </div>
+    <PhotoCropper v-if="pending" :src="pending" @done="usePhoto" @cancel="pending = ''" />
     <input ref="galleryInput" type="file" accept="image/*" class="sr-only" @change="uploadGallery" />
 
     <div v-if="cameraOpen" class="mt-4">
@@ -39,7 +42,8 @@
         @pointerdown="startSketch" @pointermove="drawSketch" @pointerup="stopSketch" @pointerleave="stopSketch"></canvas>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button v-for="color in colors" :key="color" type="button"
-          class="size-8 rounded-full border-2 border-surface ring-1 ring-line"
+          class="size-11 rounded-full border-4 border-surface ring-line"
+          :class="brush === color ? 'ring-4' : 'ring-1'"
           :style="{ background: color }" :aria-label="`Use ${color}`" :aria-pressed="brush === color"
           @click="brush = color"></button>
         <button type="button" class="btn-secondary ml-auto" @click="drawCharacter">Add character</button>
@@ -53,9 +57,10 @@
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Camera, CircleUserRound, ImagePlus, Pencil } from 'lucide-vue-next';
-import { profileAvatar } from '../preferences';
+import { profile, profileAvatar } from '../preferences';
+import PhotoCropper from './PhotoCropper.vue';
 
 const galleryInput = ref(null);
 const video = ref(null);
@@ -65,10 +70,19 @@ const cameraOpen = ref(false);
 const sketchOpen = ref(false);
 const cameraBusy = ref(false);
 const avatarError = ref('');
+const choosing = ref(false);
+const pending = ref('');
+const usePhoto = (photo) => {
+  profileAvatar.value = photo;
+  pending.value = '';
+  choosing.value = false;
+};
+let unmounted = false;
 let stream = null;
 
 const openCamera = async () => {
   avatarError.value = '';
+  pending.value = '';
   if (!navigator.mediaDevices?.getUserMedia) {
     avatarError.value = 'Camera access is not available in this browser. Choose a gallery photo instead.';
     return;
@@ -76,6 +90,7 @@ const openCamera = async () => {
   try {
     cameraBusy.value = true;
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    if (unmounted) return closeCamera();
     cameraOpen.value = true;
     sketchOpen.value = false;
     await nextTick();
@@ -95,48 +110,30 @@ const capturePhoto = () => {
   if (!video.value?.videoWidth) return;
   const canvas = captureCanvas.value;
   const context = canvas.getContext('2d');
-  const size = Math.min(video.value.videoWidth, video.value.videoHeight);
-  const sx = (video.value.videoWidth - size) / 2;
-  const sy = (video.value.videoHeight - size) / 2;
-  context.drawImage(video.value, sx, sy, size, size, 0, 0, 512, 512);
-  profileAvatar.value = canvas.toDataURL('image/jpeg', 0.82);
+  canvas.width = video.value.videoWidth;
+  canvas.height = video.value.videoHeight;
+  context.drawImage(video.value, 0, 0);
+  pending.value = canvas.toDataURL('image/jpeg', 0.9);
   closeCamera();
 };
 
-const resizeImage = (file) => new Promise((resolve, reject) => {
-  const url = URL.createObjectURL(file);
+const uploadGallery = (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  closeCamera();
+  sketchOpen.value = false;
+  avatarError.value = '';
   const image = new Image();
-  image.onload = () => {
-    const size = 512;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d');
-    const scale = Math.max(size / image.width, size / image.height);
-    const width = image.width * scale;
-    const height = image.height * scale;
-    context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
-    URL.revokeObjectURL(url);
-    resolve(canvas.toDataURL('image/jpeg', 0.82));
-  };
+  const url = URL.createObjectURL(file);
+  image.onload = () => { pending.value = url; };
   image.onerror = () => {
     URL.revokeObjectURL(url);
-    reject(new Error('The selected image could not be read.'));
+    avatarError.value = 'The selected image could not be read.';
   };
   image.src = url;
-});
-const uploadGallery = async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  try {
-    profileAvatar.value = await resizeImage(file);
-    avatarError.value = '';
-  } catch (error) {
-    avatarError.value = error.message;
-  } finally {
-    event.target.value = '';
-  }
 };
+watch(pending, (_, old) => { if (old.startsWith('blob:')) URL.revokeObjectURL(old); });
 
 const colors = ['#14213d', '#2563eb', '#059669', '#dc2626', '#f59e0b', '#a855f7'];
 const brush = ref(colors[0]);
@@ -144,9 +141,14 @@ let drawing = false;
 let previous = null;
 const openSketch = async () => {
   cameraOpen.value && closeCamera();
+  pending.value = '';
   sketchOpen.value = true;
   await nextTick();
-  drawCharacter();
+  clearSketch();
+  if (!profileAvatar.value) return;
+  const image = new Image();
+  image.onload = () => sketchCanvas.value?.getContext('2d').drawImage(image, 0, 0, 512, 512);
+  image.src = profileAvatar.value;
 };
 const point = (event) => {
   const canvas = sketchCanvas.value;
@@ -212,5 +214,5 @@ const saveSketch = () => {
   avatarError.value = '';
 };
 
-onBeforeUnmount(closeCamera);
+onBeforeUnmount(() => { pending.value.startsWith('blob:') && URL.revokeObjectURL(pending.value); unmounted = true; closeCamera(); });
 </script>

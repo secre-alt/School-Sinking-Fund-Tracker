@@ -187,3 +187,5 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 .field:focus, .field:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; border-color: transparent; box-shadow: none; }
 [data-theme="dark"] .field:focus { outline-color: #86cafa; border-color: transparent; }
 .field::placeholder { color: var(--muted, #475569); opacity: .9; }
+
+[data-theme="dark"] .dark-accent { color: #6cb8ff !important; }

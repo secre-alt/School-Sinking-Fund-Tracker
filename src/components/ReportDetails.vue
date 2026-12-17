@@ -2,26 +2,24 @@
   <div>
     <ProfileAvatar />
     <h2 v-if="!compact" class="panel-title mt-6" tabindex="-1">Report details</h2>
-    <p v-if="!compact" class="mt-1 text-sm text-muted">Shown on printed reports. Saved on this device only.</p>
     <form ref="form" @submit.prevent>
       <fieldset v-for="group in groups" :key="group.title" class="mt-5">
-        <legend class="mb-3 text-sm font-semibold text-muted">{{ group.title }}</legend>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div v-for="id in group.ids" :key="id" class="min-w-0">
-            <div class="mb-1 flex items-center justify-between gap-2">
-              <label class="text-sm font-medium" :for="'detail-' + id">{{ fields[id] }}</label>
+        <legend class="mb-2 px-4 text-sm font-semibold text-muted">{{ group.title }}</legend>
+        <div class="divide-y divide-line overflow-hidden rounded-2xl bg-paper">
+          <div v-for="id in group.ids" :key="id" class="px-4">
+            <div class="flex min-h-[48px] items-center gap-3">
+              <label class="w-28 shrink-0 text-sm font-medium" :for="'detail-' + id">{{ fields[id] }}</label>
+              <input :id="'detail-' + id" v-model="profile[id]" class="min-h-[44px] w-full min-w-0 bg-transparent text-base focus-visible:outline focus-visible:outline-2" maxlength="120" autocomplete="off"
+                :placeholder="hints[id]" :autocapitalize="id === 'year' ? 'off' : 'words'"
+                :enterkeyhint="id === last ? 'done' : 'next'"
+                @focus="before = profile[id]" @blur="commit(id)" @keydown.enter.prevent="next($event.target)" />
               <span role="status" class="text-xs font-medium text-paid">{{ saved === id && !preferenceError ? 'Saved' : '' }}</span>
             </div>
-            <input :id="'detail-' + id" v-model="profile[id]" class="field" maxlength="120" autocomplete="off"
-              :placeholder="hints[id]" :autocapitalize="id === 'year' ? 'off' : 'words'"
-              :enterkeyhint="id === last ? 'done' : 'next'"
-              @focus="before = profile[id]" @blur="commit(id)" @keydown.enter.prevent="next($event.target)" />
-            <button v-if="id === 'year' && profile.year !== academicYear" type="button" class="link mt-1 text-paid" @click="useYear">
-              Use {{ academicYear }}
-            </button>
+            <button v-if="id === 'year' && profile.year !== academicYear" type="button" class="link !text-[#0066cc] dark-accent" @click="useYear">Use {{ academicYear }}</button>
           </div>
         </div>
       </fieldset>
+      <p class="mt-2 px-4 text-sm text-muted">Shown on printed reports. Saved on this device only.</p>
     </form>
     <p v-if="preferenceError" role="alert" class="mt-2 text-sm text-danger">{{ preferenceError }}</p>
   </div>
@@ -37,8 +35,8 @@ const groups = [
   { title: 'Signatures', ids: ['treasurer', 'auditor'] }
 ];
 const hints = {
-  school: 'e.g. your school’s full name', organization: 'e.g. Supreme Student Council', section: 'e.g. BSIT 2-A',
-  year: 'e.g. 2026–2027', treasurer: 'Full name', auditor: 'Full name'
+  school: 'Full school name', organization: 'Student council', section: 'BSIT 2-A',
+  year: 'School year', treasurer: 'Full name', auditor: 'Full name'
 };
 const last = 'auditor';
 defineProps({ compact: Boolean });
