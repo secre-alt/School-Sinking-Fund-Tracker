@@ -1,9 +1,10 @@
 <template>
   <div class="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
     <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8 xl:px-10">
+      <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
       <Header :view="view" @navigate="navigate" @add="openAdd" @batch="openBatch" @expense="newExpense" />
       <p v-if="storageWarning" role="alert" class="mb-4 rounded-lg border border-danger bg-red-50 px-4 py-3 text-sm text-danger">{{ storageWarning }}</p>
-      <main>
+      <main id="workspace" tabindex="-1" aria-labelledby="page-title">
         <DashboardView class="page-view" v-show="view === 'dashboard'" @select="selectCategory" @navigate="navigate"
           @students="showStudents" @expense="newExpense" @add="openAdd" />
         <!-- Preserve search, pagination and filters when leaving a section. -->
@@ -20,9 +21,9 @@
     <Footer />
 
     <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex flex-col items-center gap-2 px-4">
-      <p v-if="toast" class="rounded bg-slate-800 px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
+      <p v-if="toast" class="max-w-full [overflow-wrap:anywhere] rounded bg-slate-800 px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
       <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-slate-800 px-4 py-1 text-sm text-white shadow-lg">
-        <p class="min-w-0 break-words py-1">{{ undo.message }}</p>
+        <p class="min-w-0 [overflow-wrap:anywhere] py-1">{{ undo.message }}</p>
         <button type="button" class="min-h-[44px] shrink-0 px-2 font-semibold underline" @click="undo.run()">Undo</button>
       </div>
     </div>
@@ -35,7 +36,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Header from './components/Header.vue';
 import Footer from './components/Footer.vue';
 import DashboardView from './components/DashboardView.vue';
@@ -68,6 +69,7 @@ const navigate = (id) => {
     id = 'records';
   }
   view.value = id;
+  nextTick(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
   window.scrollTo(0, 0);
 };
 const showStudents = (name) => {

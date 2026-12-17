@@ -14,7 +14,7 @@
         </label>
       </div>
 
-      <fieldset>
+      <fieldset class="min-w-0">
         <legend class="label">Who paid?</legend>
         <input v-model="search" class="field" type="search" placeholder="Find a student" aria-label="Find a student" />
         <div class="flex gap-4">
@@ -26,7 +26,7 @@
             <label class="flex min-h-[44px] cursor-pointer items-center gap-3 py-1">
               <input v-model="picked" type="checkbox" :value="row.name" class="h-5 w-5 shrink-0 accent-navy" />
               <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
-              <span v-if="category && row.paid" class="text-sm tabular-nums text-muted">paid {{ peso(row.paid) }}</span>
+              <span v-if="category && row.paid" class="money max-w-[45%] text-sm text-muted">paid {{ peso(row.paid) }}</span>
             </label>
           </li>
         </ul>

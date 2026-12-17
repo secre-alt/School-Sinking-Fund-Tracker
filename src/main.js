@@ -7,10 +7,3 @@ import '@fontsource/ibm-plex-sans/600.css'
 import './assets/main.css'
 
 createApp(App).mount('#app')
-
-// Service worker for PWA
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service Worker failed', err))
-  })
-}

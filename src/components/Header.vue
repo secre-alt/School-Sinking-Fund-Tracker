@@ -31,7 +31,7 @@
   <header class="mb-5 flex items-center justify-between gap-2 sm:mb-7">
     <div>
       <p class="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted lg:hidden"><Wallet class="size-4" />Sinking Fund Tracker</p>
-      <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ pages.find(p => p.id === view).label }}</h1>
+      <h1 id="page-title" tabindex="-1" class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ pages.find(p => p.id === view).label }}</h1>
     </div>
     <div class="hidden gap-2 sm:flex">
       <button class="btn-secondary gap-2" @click="$emit('batch')"><UsersRound class="size-4" />Batch entry</button>

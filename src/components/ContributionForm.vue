@@ -15,7 +15,7 @@
           <span class="label">Amount (₱)</span>
           <input v-model="form.amount" type="number" inputmode="decimal" min="0.01" step="any" class="field tabular-nums" required />
         </label>
-        <div class="mt-2 grid grid-cols-5 gap-2">
+        <div class="mt-2 grid grid-cols-5 gap-1 sm:gap-2">
           <button v-for="value in [20, 50, 100, 200, 500]" :key="value" type="button" class="btn-secondary !px-1 tabular-nums" @click="form.amount = value">₱{{ value }}</button>
         </div>
       </div>

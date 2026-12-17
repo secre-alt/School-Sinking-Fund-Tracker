@@ -11,12 +11,10 @@ export default defineConfig({
     vueDevTools(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: [
-        'favicon.svg',
-        'favicon.ico',
-        'robots.txt',
-        'apple-touch-icon.png'
-      ],
+      // Keep the original install URL. Vite emits the manifest link and registration.
+      manifestFilename: 'manifest.json',
+      includeAssets: ['robots.txt'],
+      includeManifestIcons: false,
       manifest: {
         name: 'School Sinking Fund Tracker',
         short_name: 'SFund Tracker',
@@ -24,7 +22,6 @@ export default defineConfig({
         theme_color: '#14213d',
         background_color: '#14213d',
         display: 'standalone',
-        orientation: 'portrait',
         scope: '/',
         start_url: '/',
         icons: [
