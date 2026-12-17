@@ -44,19 +44,17 @@ try {
     await page.goto(entryUrl);
     return page;
   }
-  async function unlock(page, value = code, remember = false) {
-    await page.getByLabel('Access code').fill(value);
-    if (remember) await page.getByLabel('Remember on this device').check();
-    await page.getByRole('button', { name: 'Open classroom' }).click();
-  }
-  const first = await device();
-  await unlock(first, 'b'.repeat(64));
-  await first.getByRole('alert').getByText('That code was not found.', { exact: false }).waitFor();
-  await unlock(first, code, true);
-  await first.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
-  const second = await device();
-  await unlock(second);
-  await second.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
+  const link = (value) => `${url}/#vault=${value}`;
+  const dashboard = (page) => page.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
+  const welcome = await device();
+  await welcome.getByRole('heading', { name: 'Keep your class fund in one place' }).waitFor();
+  assert.equal(await welcome.getByLabel('Access code').count(), 0);
+  const wrong = await device(link('b'.repeat(64)));
+  await wrong.getByRole('alert').getByText('did not match a classroom', { exact: false }).waitFor();
+  const first = await device(link(code));
+  await dashboard(first);
+  const second = await device(link(code));
+  await dashboard(second);
   await first.getByRole('button', { name: 'Add contribution', exact: true }).click();
   const dialog = first.getByRole('dialog');
   await dialog.getByLabel('Student name').fill('Test Student');
@@ -80,10 +78,15 @@ try {
   await second.getByText('All changes are synced.').waitFor();
   assert.equal(row.revision, 2);
   await first.getByRole('button', { name: 'Settings', exact: true }).click();
+  first.once('dialog', dialog => dialog.accept());
   await first.getByRole('button', { name: 'Lock records' }).click();
-  await first.getByLabel('Access code').waitFor();
+  await first.getByRole('button', { name: 'Skip' }).waitFor();
   const creator = await device();
-  await creator.getByRole('button', { name: 'Generate a classroom code' }).click();
+  await creator.getByRole('button', { name: 'Next' }).click();
+  await creator.getByRole('heading', { name: 'See who has paid' }).waitFor();
+  await creator.getByRole('button', { name: 'Back' }).click();
+  await creator.getByRole('button', { name: 'Skip' }).click();
+  await creator.getByRole('button', { name: 'Get started' }).click();
   const qr = creator.getByRole('img', { name: 'QR code for this classroom\'s private cloud records' });
   await qr.waitFor();
   assert.match(await qr.getAttribute('src'), /^data:image\/png;base64,/);

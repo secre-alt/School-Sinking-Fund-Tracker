@@ -5,7 +5,7 @@
     </p>
   </div>
   <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError"
-    :has-legacy="legacyAvailable" @unlock="unlock" @create="createClassroom" />
+    :has-legacy="legacyAvailable" :can-reopen="canReopen" @reopen="reopen" @create="createClassroom" />
   <div v-else class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
     <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8 xl:px-10">
       <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
@@ -78,7 +78,7 @@ const cloudConfigured = supabaseConfigured;
 const supabaseConfigIncomplete = supabaseConfigIsIncomplete;
 const {
   ready: vaultReady, busy: vaultBusy, status: cloudStatus, error: cloudError,
-  canImport, legacyAvailable, accessCode, unlock, create, retry, reload: reloadCloud, lock, importLegacy
+  canImport, legacyAvailable, accessCode, canReopen, reopen, create, retry, reload: reloadCloud, lock, importLegacy
 } = useVault();
 const retrySync = retry;
 const signOut = lock;

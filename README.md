@@ -61,10 +61,10 @@ Without Supabase configuration, the app uses local browser storage.
 2. In the Supabase SQL Editor, run [`supabase/access-code.sql`](./supabase/access-code.sql). This creates the private vault table and restricted database functions. It leaves any existing `fund_data` table unchanged. Run the updated script again if the vault table already exists but the app cannot create a classroom code.
 3. Copy [`.env.example`](./.env.example) to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` using your project URL and publishable or legacy anon key. Never put a Supabase secret or `service_role` key in frontend code.
 4. Restart the development server or rebuild the app. In production, set the same two variables in your hosting provider's environment settings before deploying.
-5. In the app, select **Generate a classroom code**. The app creates a unique random code and stores only its hash in Supabase. You can import records already saved in that browser during setup.
+5. In the app, select **Get started**. The app creates a unique random code and stores only its hash in Supabase. You can import records already saved in that browser during setup.
 6. Open **Settings → Private cloud access** and save the recovery QR to the treasurer's phone. To restore access after clearing browser storage or switching devices, scan that QR with the device camera.
 
-The app also accepts a classroom's access code directly. Each classroom has its own ledger, and changes sync automatically. Use **Settings → Refresh from cloud** to load changes made on another device. Revision checks detect conflicting edits instead of silently overwriting them.
+To open an existing classroom, scan its recovery QR. Each classroom has its own ledger, and changes sync automatically. Use **Settings → Refresh from cloud** to load changes made on another device. Revision checks detect conflicting edits instead of silently overwriting them.
 
 ### Access and data safety
 

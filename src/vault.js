@@ -32,6 +32,9 @@ export function useVault() {
   const canImport = ref(false);
   const legacyAvailable = ref(Boolean(readLegacyBackup()));
   const accessCode = ref('');
+  // Set when a saved or scanned classroom could not be reached, so it can be retried.
+  const canReopen = ref(false);
+  let pending = null;
   let code = '', cacheKey = '', remember = false, revision = 0, synced = '';
   let timer, writing = false, initializing = false;
   const cache = () => {
@@ -84,10 +87,11 @@ export function useVault() {
     const candidate = input.code.trim().toLowerCase();
     error.value = '';
     if (!validCode(candidate)) {
-      error.value = 'Enter the 64-character private access code.';
+      error.value = 'That recovery link is incomplete. Scan the recovery QR again.';
       return;
     }
     busy.value = true;
+    canReopen.value = false;
     try {
       const key = cachePrefix + await fingerprint(candidate);
       const saved = input.remember ? readCache(key) : null;
@@ -102,7 +106,7 @@ export function useVault() {
         row = { payload: saved.payload, revision: saved.revision };
       }
       if (!row) {
-        error.value = 'That code was not found. Check it and try again.';
+        error.value = 'That recovery link did not match a classroom. Scan the recovery QR again.';
         return;
       }
       const cloudPayload = parseBackup(JSON.stringify(row.payload));
@@ -132,7 +136,9 @@ export function useVault() {
       cache();
       if (localPayload && status.value === 'synced') schedule();
     } catch {
-      error.value = 'Could not open the ledger. Check your connection and the code.';
+      pending = input;
+      canReopen.value = true;
+      error.value = 'Could not open your classroom. Check your connection and try again.';
     } finally {
       initializing = false;
       busy.value = false;
@@ -146,6 +152,7 @@ export function useVault() {
     }
     busy.value = true;
     error.value = '';
+    canReopen.value = false;
     try {
       const legacy = importExisting ? readLegacyBackup() : null;
       if (importExisting && !legacy) throw new Error('No old browser records are available to import.');
@@ -182,6 +189,7 @@ export function useVault() {
       busy.value = false;
     }
   };
+  const reopen = () => pending && unlock(pending);
   const reload = async () => {
     if (!ready.value || writing) return;
     if (serialize() !== synced && !window.confirm('Replace local changes with the cloud copy? Download a backup first.')) return;
@@ -215,7 +223,10 @@ export function useVault() {
   };
   const lock = () => {
     if (writing) { error.value = 'Wait for the current save to finish.'; return; }
-    if (serialize() !== synced && !window.confirm('Unsynced changes will be discarded on this device. Download a backup first. Lock anyway?')) return;
+    const warning = serialize() !== synced
+      ? 'Unsynced changes will be discarded on this device. Download a backup first. Lock anyway?'
+      : 'You will need the recovery QR to open this classroom again. Have you saved it?';
+    if (!window.confirm(warning)) return;
     clearTimeout(timer);
     try {
       localStorage.removeItem(rememberedKey);
@@ -254,5 +265,5 @@ export function useVault() {
     window.removeEventListener('beforeunload', beforeUnload);
     window.removeEventListener('online', onOnline);
   });
-  return { ready, busy, status, error, canImport, legacyAvailable, accessCode, unlock, create, retry, reload, lock, importLegacy };
+  return { ready, busy, status, error, canImport, legacyAvailable, accessCode, canReopen, reopen, unlock, create, retry, reload, lock, importLegacy };
 }

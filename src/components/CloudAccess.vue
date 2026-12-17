@@ -1,56 +1,137 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-paper px-4 py-8">
-    <section class="w-full max-w-md rounded-xl border border-rule bg-surface p-5 shadow-sm sm:p-6">
-      <header>
-        <h1 class="text-xl font-semibold">Classroom access</h1>
-        <p class="mt-1 text-sm text-muted">Create a classroom or enter its code. No account required.</p>
-      </header>
+  <main class="intro mx-auto flex min-h-screen w-full max-w-sm flex-col px-8 pb-7 pt-5">
+    <div class="flex h-11 items-center justify-between text-sm font-medium text-muted">
+      <button v-if="step > 0" type="button" class="link !text-muted" @click="go(step - 1)">Back</button>
+      <span v-else></span>
+      <button v-if="step < last" type="button" class="link !text-muted" @click="go(last)">Skip</button>
+    </div>
 
-      <section class="mt-5">
-        <h2 class="text-sm font-semibold">New classroom</h2>
-        <div class="mt-2">
-          <button v-if="hasLegacy" type="button" class="btn-primary w-full" :disabled="busy" @click="$emit('create', true)">
-            {{ busy ? 'Creating…' : 'Create and import browser records' }}
-          </button>
-          <button v-else type="button" class="btn-primary w-full" :disabled="busy" @click="$emit('create', false)">
-            {{ busy ? 'Creating…' : 'Generate a classroom code' }}
-          </button>
-          <button v-if="hasLegacy" type="button" class="mt-1 min-h-10 text-sm font-medium text-action underline underline-offset-2"
-            :disabled="busy" @click="$emit('create', false)">
-            Start with an empty classroom
-          </button>
+    <div class="stage my-4 flex min-h-[20rem] flex-1 items-center justify-center rounded-[2rem] p-5">
+      <figure class="w-full">
+        <div v-if="step === 0" class="card">
+          <p class="text-[13px] text-muted">Cash on hand</p>
+          <p class="money text-4xl font-semibold">₱4,250.00</p>
+          <div v-for="fund in funds" :key="fund.name" class="mt-4 text-sm">
+            <p class="flex justify-between gap-3"><span>{{ fund.name }}</span><span class="tabular-nums">{{ fund.amount }}</span></p>
+            <div class="mt-2 h-1 bg-rule"><div class="bar h-1" :style="{ width: fund.width }"></div></div>
+          </div>
         </div>
-      </section>
 
-      <form class="mt-5 space-y-3 border-t border-rule pt-5" @submit.prevent="submit">
-        <h2 class="text-sm font-semibold">Open an existing classroom</h2>
-        <label class="block">
-          <span class="label">Access code</span>
-          <input v-model.trim="code" type="password" autocomplete="off" autocapitalize="none"
-            spellcheck="false" placeholder="Paste the 64-character code" class="field" required minlength="64" maxlength="64" />
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input v-model="remember" type="checkbox" />
-          Remember on this device
-        </label>
-        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
-        <button type="submit" class="btn-secondary w-full" :disabled="busy">{{ busy ? 'Opening…' : 'Open classroom' }}</button>
-      </form>
-      <p class="mt-4 border-t border-rule pt-3 text-xs text-muted">
-        Keep the code and recovery QR private. Anyone with either can edit the ledger. Scan the QR to restore access on another device.
-      </p>
-    </section>
+        <div v-else-if="step === 1" class="card">
+          <p class="mb-2 flex items-baseline justify-between"><span class="font-semibold">Equipment</span><span class="text-[13px] text-muted">₱100 each</span></p>
+          <ul>
+            <li v-for="row in rows" :key="row.name" class="flex h-12 items-center justify-between gap-3 border-t border-rule text-sm">
+              <span>{{ row.name }}</span><span class="font-semibold" :class="row.tone">{{ row.status }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div v-else class="card flex flex-col items-center text-center">
+          <div class="rounded-xl border border-rule bg-white p-3.5">
+            <svg aria-hidden="true" width="150" height="150" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#14213d" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM16 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM18 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM1 15h1v1h-1zM4 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM12 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM20 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM20 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z" /></svg>
+          </div>
+          <p class="mt-4 font-semibold">Classroom recovery QR</p>
+          <p class="mt-1 text-[13px] text-muted">Keep it private</p>
+        </div>
+        <figcaption class="mt-3 text-center text-xs text-muted">Example</figcaption>
+      </figure>
+    </div>
+
+    <h1 ref="heading" tabindex="-1" class="headline text-[2.125rem] font-semibold leading-tight outline-none">{{ slide.title }}</h1>
+    <p class="mb-8 mt-3 min-h-[3.125rem] leading-relaxed text-muted">{{ slide.text }}</p>
+
+    <p v-if="error" role="alert" class="mb-4 text-sm text-danger">{{ error }}</p>
+
+    <div class="flex min-h-16 items-center justify-between gap-4">
+      <div role="img" :aria-label="`Step ${step + 1} of ${slides.length}`" class="flex gap-1.5">
+        <span v-for="(_, index) in slides" :key="index" class="h-1.5 rounded-full" :class="index === step ? 'bar w-7' : 'w-2 bg-line'"></span>
+      </div>
+      <button v-if="step < last" type="button" class="btn-primary !h-16 !w-16 !rounded-full !p-0" aria-label="Next" @click="go(step + 1)">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6" /></svg>
+      </button>
+      <!-- A classroom is already linked but couldn't be opened: retry before offering a new one. -->
+      <button v-else-if="canReopen" type="button" class="btn-primary !h-14 !rounded-full px-6" :disabled="busy" @click="$emit('reopen')">
+        {{ busy ? 'Opening…' : 'Open my classroom' }}
+      </button>
+      <button v-else type="button" class="btn-primary !h-14 !rounded-full px-8 !text-base" :disabled="busy" @click="start(hasLegacy)">
+        {{ busy ? 'Please wait…' : 'Get started' }}
+      </button>
+    </div>
+
+    <div class="min-h-[5.5rem] pt-1 text-right text-[13px] text-muted">
+      <template v-if="step === last">
+        <template v-if="canReopen">
+          <button type="button" class="link" :disabled="busy" @click="createNew">Set up a new classroom instead</button>
+        </template>
+        <template v-else-if="hasLegacy">
+          <p>Records already in this browser will come with you.</p>
+          <button type="button" class="link" :disabled="busy" @click="start(false)">Start with an empty classroom</button>
+        </template>
+        <p class="mt-1">Have a classroom? Scan its QR.</p>
+      </template>
+    </div>
   </main>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-defineProps({ busy: Boolean, error: String, hasLegacy: Boolean });
-const emit = defineEmits(['unlock', 'create']);
-const code = ref('');
-const remember = ref(false);
-const submit = () => {
-  emit('unlock', { code: code.value, remember: remember.value });
-  code.value = '';
+import { computed, nextTick, ref, watch } from 'vue';
+
+const props = defineProps({ busy: Boolean, error: String, hasLegacy: Boolean, canReopen: Boolean });
+const emit = defineEmits(['create', 'reopen']);
+
+const slides = [
+  { title: 'Keep your class fund in one place', text: 'Record payments and expenses, and always know the cash on hand.' },
+  { title: 'See who has paid', text: 'Set a target and spot who still owes at a glance.' },
+  { title: 'Your way back in', text: 'Save the recovery QR to reopen your classroom on another device.' }
+];
+const last = slides.length - 1;
+// Made-up figures that illustrate each screen; never the user's records.
+const funds = [
+  { name: 'Equipment', amount: '₱2,100.00', width: '70%' },
+  { name: 'School Events', amount: '₱1,400.00', width: '46%' },
+  { name: 'Building Maintenance', amount: '₱750.00', width: '25%' }
+];
+const rows = [
+  { name: 'Angela Reyes', status: 'Paid', tone: 'text-paid' },
+  { name: 'Juan Dela Cruz', status: 'Paid', tone: 'text-paid' },
+  { name: 'Maria Santos', status: '₱50 due', tone: 'due' },
+  { name: 'Mark Bautista', status: 'Unpaid', tone: 'text-danger' },
+  { name: 'Paolo Garcia', status: 'Paid', tone: 'text-paid' }
+];
+
+// Go straight to the last step when there is something to act on there.
+const step = ref(props.error || props.canReopen ? last : 0);
+const slide = computed(() => slides[step.value]);
+const heading = ref(null);
+const go = async (index) => {
+  step.value = index;
+  await nextTick();
+  heading.value.focus({ preventScroll: true });
+};
+watch(() => props.error || props.canReopen, (needsAction) => {
+  if (needsAction) step.value = last;
+});
+
+const start = (importExisting) => emit('create', importExisting);
+const createNew = () => {
+  if (window.confirm('This browser will switch to a new, separate classroom. Continue only if you have the old recovery QR or no longer need those records.')) {
+    start(props.hasLegacy);
+  }
 };
 </script>
+
+<style scoped>
+.intro { background: var(--surface, #fff); min-height: 100dvh; }
+.stage { background: #edf1f7; }
+:global([data-theme="dark"] .stage) { background: var(--paper); }
+.card { @apply w-full rounded-2xl border border-rule bg-surface p-5 shadow-lg shadow-slate-900/5; }
+.bar { background: var(--action, #14213d); }
+.headline { font-family: 'Source Serif 4', Georgia, serif; text-wrap: balance; }
+.due { color: #92400e; }
+:global([data-theme="dark"] .due) { color: #ffda8a; }
+@media (min-width: 640px) {
+  .intro { background: transparent; }
+  .stage { flex: none; height: 27rem; }
+  .intro { justify-content: center; }
+}
+</style>
