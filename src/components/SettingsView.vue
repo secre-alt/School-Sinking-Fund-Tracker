@@ -1,5 +1,24 @@
 <template>
   <div class="space-y-10">
+    <section aria-labelledby="account-title">
+      <h2 id="account-title" class="panel-title">Database account</h2>
+      <template v-if="cloudConfigured">
+        <p class="mt-2 text-sm text-muted">Signed in as {{ userEmail }}. Financial records are private to this account and stored in Supabase.</p>
+        <p v-if="cloudStatus === 'synced'" role="status" class="mt-2 text-sm text-paid">All changes are synced.</p>
+        <p v-else-if="cloudStatus === 'pending' || cloudStatus === 'saving'" role="status" class="mt-2 text-sm text-muted">Syncing changes…</p>
+        <p v-if="cloudError" role="alert" class="mt-2 text-sm text-danger">{{ cloudError }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button v-if="cloudStatus === 'conflict'" type="button" class="btn-secondary" @click="$emit('reload-cloud')">Reload cloud copy</button>
+          <button v-else-if="cloudStatus === 'error'" type="button" class="btn-secondary" @click="$emit('retry-sync')">Retry sync</button>
+          <button v-else-if="cloudStatus === 'synced'" type="button" class="btn-secondary" @click="$emit('reload-cloud')">Refresh from cloud</button>
+          <button type="button" class="btn-secondary" @click="$emit('sign-out')">Sign out</button>
+        </div>
+      </template>
+      <p v-else class="mt-2 text-sm text-muted">
+        Local-only mode: records are saved in this browser. Add your Supabase project settings to enable private cloud sync.
+      </p>
+    </section>
+
     <section>
       <h2 class="panel-title">Appearance</h2>
       <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Theme">
@@ -22,7 +41,9 @@
     </section>
     <section aria-labelledby="backup-title">
       <h2 id="backup-title" class="panel-title">Backup</h2>
-      <p class="mt-2 text-sm text-muted">Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.</p>
+      <p class="mt-2 text-sm text-muted">
+        {{ cloudConfigured ? 'Download a backup regularly in case you need to restore your cloud records.' : 'Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.' }}
+      </p>
       <div class="mt-3 flex flex-wrap gap-2">
         <button type="button" class="btn-primary" @click="saveBackup">Download backup</button>
         <button type="button" class="btn-secondary" @click="fileInput.click()">Restore from backup</button>
@@ -34,7 +55,7 @@
 
     <section>
       <h2 class="panel-title">About</h2>
-      <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · Financial records are stored locally.</p>
+      <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · {{ cloudConfigured ? 'Financial records are synced to your private cloud account.' : 'Financial records are stored locally.' }}</p>
       <nav aria-label="Social media" class="mt-4 flex gap-2">
         <a v-for="social in socials" :key="social.label" :href="social.href" :aria-label="social.label" :title="social.label"
           target="_blank" rel="noopener noreferrer"
@@ -68,6 +89,14 @@ import { backupJson, data, ledger, notify, restore } from '../store';
 import { today } from '../utils/formatters';
 import { download } from '../utils/files';
 import { parseBackup, toCsv } from '../utils/ledger';
+
+defineProps({
+  cloudConfigured: Boolean,
+  cloudStatus: String,
+  cloudError: String,
+  userEmail: String
+});
+defineEmits(['sign-out', 'retry-sync', 'reload-cloud']);
 
 const themes = [
   { id: 'system', label: 'System', icon: Monitor },

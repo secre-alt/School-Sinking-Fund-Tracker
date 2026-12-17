@@ -11,12 +11,11 @@
 </p>
 
 <p align="center">
-  A comprehensive web application for managing and tracking student sinking fund contributions in educational institutions.
+  A web application for managing and tracking student sinking fund contributions in educational institutions.
 </p>
 
 ## 📋 Overview  
-The **School Sinking Fund Tracker** is a modern, responsive web application built with **Vue 3** that helps schools efficiently manage student contributions to sinking funds.  
-It provides real-time tracking, reporting, and management tools for school administrators — **no login required**.
+The **School Sinking Fund Tracker** is a responsive Vue 3 application for managing student contributions and fund expenses. It works locally in a browser by default, with optional private cloud sync through Supabase.
 
 ---
 
@@ -82,6 +81,18 @@ npm run dev
 # Build for production
 npm run build
 ```
+
+### Optional Supabase cloud database
+
+Supabase adds email/password sign-in and syncs each account's records across that account's devices. Each account can access only its own records through row-level security. Multiple staff accounts do not share data.
+
+1. Create a Supabase project.
+2. In the Supabase SQL Editor, run [`supabase/schema.sql`](./supabase/schema.sql).
+3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. Never use a `service_role` key in this app.
+4. Restart the Vite server, create an account, and choose whether to import the records already saved in this browser.
+5. For Netlify, set the same two variables in the site's environment settings and redeploy.
+
+The database stores each account's app data as one JSON document. Changes sync automatically from the active device; use **Settings → Database account → Refresh from cloud** on another device to load the latest version. Revision checks detect simultaneous edits instead of silently overwriting one device with another. Keep using the built-in backups.
 
 ### Regression and accessibility checks
 
