@@ -5,8 +5,9 @@
     </p>
   </div>
   <AppSkeleton v-else-if="cloudConfigured && restoring" />
-  <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError"
-    :has-legacy="legacyAvailable" :can-reopen="canReopen" @reopen="reopen" @create="createClassroom" />
+  <CloudAccess v-else-if="cloudConfigured && (!vaultReady || !profileReady)" :busy="vaultBusy" :error="cloudError"
+    :has-legacy="legacyAvailable" :can-reopen="canReopen" @reopen="reopen" @create="createClassroom"
+    @unlock="unlockClassroom" @profile-done="profileReady = true" />
   <div v-else class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
     <div class="mx-auto w-full max-w-7xl overflow-x-clip px-4 pb-5 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-7 sm:py-8 xl:px-10">
       <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
@@ -78,9 +79,10 @@ import { supabaseConfigIncomplete as supabaseConfigIsIncomplete, supabaseConfigu
 const view = ref('dashboard');
 const cloudConfigured = supabaseConfigured;
 const supabaseConfigIncomplete = supabaseConfigIsIncomplete;
+const profileReady = ref(localStorage.getItem('schoolFundProfileSetupComplete') === 'true');
 const {
   ready: vaultReady, restoring, busy: vaultBusy, status: cloudStatus, error: cloudError,
-  canImport, legacyAvailable, accessCode, canReopen, reopen, create, retry, reload: reloadCloud, lock, importLegacy
+  canImport, legacyAvailable, accessCode, canReopen, reopen, unlock, create, retry, reload: reloadCloud, lock, importLegacy
 } = useVault();
 const retrySync = retry;
 const signOut = lock;
@@ -153,6 +155,9 @@ const selectCategory = (name) => {
 const accessQrUrl = computed(() => accessCode.value
   ? `${window.location.origin}${window.location.pathname}#vault=${accessCode.value}`
   : '');
+const unlockClassroom = async ({ code, remember }) => {
+  await unlock({ code, remember });
+};
 const createClassroom = async (importExisting) => {
   await create(importExisting);
   if (!vaultReady.value) return;
