@@ -1,14 +1,14 @@
 <template>
   <main class="intro flex min-h-screen w-full flex-col">
-    <div class="column mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-4 pt-3">
-    <div class="flex h-11 items-center justify-between text-sm font-medium text-muted">
+    <div class="shell">
+      <div class="top flex h-11 items-center justify-between text-sm font-medium text-muted">
       <button v-if="step > 0" type="button" class="link !text-muted" @click="go(step - 1)">Back</button>
       <span v-else></span>
       <button v-if="step < last" type="button" class="link !text-muted" @click="go(last)">Skip</button>
     </div>
 
-    <div class="flex flex-1 items-center py-3">
-      <figure class="stage flex w-full flex-col justify-center rounded-[2rem] px-4">
+    <div ref="stage" class="stage relative overflow-hidden rounded-[2rem]">
+      <figure ref="art" class="art" :style="{ transform: `translate(-50%, -50%) scale(${scale})` }">
         <div v-if="step === 0" class="card">
           <p class="text-[13px] text-muted">Cash on hand</p>
           <p class="money text-4xl font-semibold">₱4,250.00</p>
@@ -38,8 +38,9 @@
       </figure>
     </div>
 
-    <h1 ref="heading" tabindex="-1" class="headline mt-2 text-[2.125rem] font-semibold leading-tight outline-none">{{ slide.title }}</h1>
-    <p class="copy mb-6 mt-3 min-h-[3.25rem] leading-relaxed text-muted">{{ slide.text }}</p>
+    <div class="body">
+    <h1 ref="heading" tabindex="-1" class="headline font-semibold leading-tight outline-none">{{ slide.title }}</h1>
+    <p class="copy leading-relaxed text-muted">{{ slide.text }}</p>
 
     <p v-if="error" role="alert" class="mb-4 text-sm text-danger">{{ error }}</p>
 
@@ -72,11 +73,12 @@
       </template>
     </div>
     </div>
+    </div>
   </main>
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({ busy: Boolean, error: String, hasLegacy: Boolean, canReopen: Boolean });
 const emit = defineEmits(['create', 'reopen']);
@@ -114,6 +116,23 @@ watch(() => props.error || props.canReopen, (needsAction) => {
   if (needsAction) step.value = last;
 });
 
+// Scale the example card to the space left over, so it fits any screen.
+const stage = ref(null);
+const art = ref(null);
+const scale = ref(1);
+const fit = () => {
+  if (!stage.value || !art.value?.offsetHeight) return;
+  const { clientWidth, clientHeight } = stage.value;
+  scale.value = Math.min((clientWidth - 24) / art.value.offsetWidth, (clientHeight - 24) / art.value.offsetHeight, 1.4);
+};
+let observer;
+onMounted(() => {
+  observer = new ResizeObserver(fit);
+  observer.observe(stage.value);
+  observer.observe(art.value);
+});
+onBeforeUnmount(() => observer.disconnect());
+
 const start = (importExisting) => emit('create', importExisting);
 const createNew = () => {
   if (window.confirm('This browser will switch to a new, separate classroom. Continue only if you have the old recovery QR or no longer need those records.')) {
@@ -123,33 +142,73 @@ const createNew = () => {
 </script>
 
 <style scoped>
-.intro { background: var(--surface, #fff); min-height: 100dvh; }
-/* One height for all three steps, so the text does not jump between them. */
-.stage { background: #edf1f7; height: 25rem; }
+.intro { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; background: var(--surface, #fff); }
+
+/* Phones and portrait screens: navigation, graphic, then text. */
+.shell {
+  display: grid;
+  grid-template-areas: 'top' 'art' 'body';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(9rem, 1fr) auto;
+  row-gap: .75rem;
+  width: 100%;
+  max-width: 30rem;
+  min-height: min(100vh, 58rem);
+  min-height: min(100dvh, 58rem);
+  padding: .75rem 1.5rem 1rem;
+}
+.top { grid-area: top; }
+.stage { grid-area: art; background: #edf1f7; }
 :global([data-theme="dark"] .stage) { background: var(--paper); }
+.art { position: absolute; left: 50%; top: 50%; width: 20rem; }
+.body { grid-area: body; min-width: 0; }
+.headline { font-family: 'Source Serif 4', Georgia, serif; font-size: clamp(1.625rem, 7.5vw, 2.125rem); line-height: 1.2; font-weight: 600; text-wrap: balance; outline: none; }
+.copy { margin: .625rem 0 1.25rem; min-height: 3.25rem; }
+.foot { min-height: 2.5rem; }
+
 .card { @apply w-full rounded-2xl border border-rule bg-surface p-5 shadow-lg shadow-slate-900/5; }
 .bar { background: var(--action, #14213d); }
-.headline { font-family: 'Source Serif 4', Georgia, serif; text-wrap: balance; }
 .due { color: #92400e; }
 :global([data-theme="dark"] .due) { color: #ffda8a; }
 
-/* Tall phones: larger graphic, so there is no empty band above the headline. */
-@media (min-height: 860px) and (min-width: 400px) {
-  .stage { height: 30rem; }
-  .card { zoom: 1.12; }
+/* Tablets held upright. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .shell { max-width: 38rem; row-gap: 1.5rem; }
+  .headline { font-size: 2.75rem; }
+  .copy { font-size: 1.125rem; }
 }
 
-/* Short screens: tighten everything so the button stays in view. */
-@media (max-height: 760px) {
-  .stage { height: 17.5rem; }
-  .card { padding: .875rem 1rem; }
-  .card li { height: 2.25rem; }
-  .card .mt-4 { margin-top: .625rem; }
-  .card svg { width: 112px; height: 112px; }
-  .headline { font-size: 1.75rem; }
-  .copy { margin-bottom: 1rem; font-size: .9375rem; }
+/* Landscape phones, tablets, laptops and desktops: graphic beside the text. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .shell {
+    grid-template-areas: 'art top' 'art body';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 5vw, 4rem);
+    max-width: 68rem;
+    min-height: min(100vh, 40rem);
+    min-height: min(100dvh, 40rem);
+    padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  }
+  .body { align-self: center; }
+  .headline { font-size: clamp(1.5rem, 3.6vw, 2.75rem); }
 }
-@media (max-height: 620px) {
-  .stage { display: none; }
+
+/* Short screens: tighten the text so the button stays in view. */
+@media (max-height: 700px) {
+  .shell { row-gap: .5rem; }
+  .headline { font-size: 1.625rem; }
+  .copy { margin: .375rem 0 .875rem; min-height: 0; font-size: .9375rem; }
 }
+@media (max-height: 480px) {
+  .shell { padding-top: .25rem; padding-bottom: .25rem; }
+  .headline { font-size: 1.375rem; }
+  .copy { font-size: .875rem; }
+  .foot { padding-top: .25rem; }
+  .foot .link { min-height: 2rem; }
+}
+
+/* Large monitors: scale the whole screen up so it doesn't look lost. */
+@media (min-width: 1800px) and (min-height: 950px) { .shell { zoom: 1.3; } }
+@media (min-width: 2400px) and (min-height: 1250px) { .shell { zoom: 1.65; } }
 </style>
