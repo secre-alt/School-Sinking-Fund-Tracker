@@ -1,38 +1,44 @@
 <template>
-  <div class="flex min-h-screen flex-col">
+  <div class="flex min-h-screen flex-col bg-paper">
     <Header @add="openAdd" @batch="openBatch" />
 
     <p v-if="storageWarning" role="alert" class="border-b border-danger bg-red-50 px-4 py-3 text-center text-sm text-danger">{{ storageWarning }}</p>
 
-    <main class="mx-auto grid w-full max-w-6xl content-start gap-6 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
-      <FundSummary :selected="category" @select="selectCategory" />
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+      <div class="mb-6 grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <FundSummary :selected="category" @select="selectCategory" />
 
-      <div class="min-w-0">
-        <nav aria-label="Sections" class="mb-4 flex gap-5 overflow-x-auto border-b border-rule sm:gap-6">
-          <button
-            v-for="tab in tabs"
-            :key="tab.id"
-            type="button"
-            class="min-h-[44px] shrink-0 border-b-2 text-sm font-medium"
-            :class="view === tab.id ? 'border-navy text-ink' : 'border-transparent text-muted hover:text-ink'"
-            :aria-current="view === tab.id ? 'page' : undefined"
-            @click="view = tab.id"
-          >
-            {{ tab.label }}
-          </button>
-        </nav>
+        <section class="min-w-0 rounded-2xl border border-rule bg-white shadow-sm">
+          <nav aria-label="Sections" class="overflow-x-auto border-b border-rule px-4 sm:px-6">
+            <div class="flex gap-1">
+              <button
+                v-for="tab in tabs"
+                :key="tab.id"
+                type="button"
+                class="section-tab"
+                :class="view === tab.id ? 'section-tab-active' : 'section-tab-inactive'"
+                :aria-current="view === tab.id ? 'page' : undefined"
+                @click="view = tab.id"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+          </nav>
 
-        <!-- v-show keeps search, sort and page when switching sections -->
-        <RecordsView
-          v-show="view === 'records'"
-          v-model:category="category"
-          @add="openAdd"
-          @add-funds="addFunds"
-          @edit="editContribution"
-        />
-        <StudentsView v-show="view === 'students'" @history="selectedStudent = $event" @batch="openBatch" />
-        <ExpensesView v-show="view === 'expenses'" />
-        <SettingsView v-show="view === 'settings'" />
+          <div class="p-4 sm:p-6">
+            <!-- v-show keeps search, sort and page when switching sections -->
+            <RecordsView
+              v-show="view === 'records'"
+              v-model:category="category"
+              @add="openAdd"
+              @add-funds="addFunds"
+              @edit="editContribution"
+            />
+            <StudentsView v-show="view === 'students'" @history="selectedStudent = $event" @batch="openBatch" />
+            <ExpensesView v-show="view === 'expenses'" />
+            <SettingsView v-show="view === 'settings'" />
+          </div>
+        </section>
       </div>
     </main>
 

@@ -1,10 +1,21 @@
 <template>
-  <aside aria-labelledby="summary-title">
-    <h2 id="summary-title" class="text-sm text-muted">Cash on hand</h2>
-    <p class="mt-1 break-words text-3xl font-semibold tabular-nums" :class="cashOnHand < 0 && 'text-danger'">{{ peso(cashOnHand) }}</p>
-    <dl class="mt-2 text-sm">
-      <div class="flex justify-between gap-3"><dt class="text-muted">Collected</dt><dd class="tabular-nums">{{ peso(collected) }}</dd></div>
-      <div class="flex justify-between gap-3"><dt class="text-muted">Spent</dt><dd class="tabular-nums">{{ peso(spent) }}</dd></div>
+  <aside aria-labelledby="summary-title" class="rounded-2xl border border-rule bg-white p-5 shadow-sm">
+    <div class="flex items-start justify-between">
+      <div>
+        <h2 id="summary-title" class="text-sm font-medium text-muted">Cash on hand</h2>
+        <p class="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums" :class="cashOnHand < 0 && 'text-danger'">{{ peso(cashOnHand) }}</p>
+      </div>
+      <span class="rounded-lg bg-navy/10 p-2 text-navy"><WalletIcon class="h-5 w-5" aria-hidden="true" /></span>
+    </div>
+    <dl class="mt-4 grid grid-cols-2 gap-2">
+      <div class="rounded-xl bg-paid/5 px-3 py-2.5">
+        <dt class="text-xs font-medium text-muted">Collected</dt>
+        <dd class="mt-1 truncate font-semibold tabular-nums text-paid">{{ peso(collected) }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 px-3 py-2.5">
+        <dt class="text-xs font-medium text-muted">Spent</dt>
+        <dd class="mt-1 truncate font-semibold tabular-nums">{{ peso(spent) }}</dd>
+      </div>
     </dl>
 
     <template v-if="active.length">
@@ -40,6 +51,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { Wallet as WalletIcon } from 'lucide-vue-next';
 import { cashOnHand, collected, spent, summary } from '../store';
 import { peso } from '../utils/formatters';
 
