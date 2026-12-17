@@ -38,7 +38,7 @@
       <div class="body">
         <h1 ref="heading" tabindex="-1" class="headline font-semibold leading-tight outline-none">{{ slide.title }}</h1>
         <p class="copy leading-relaxed text-muted">{{ slide.text }}</p>
-        <p v-if="error" role="alert" class="mb-4 text-sm text-danger">{{ error }}</p>
+        <Notice v-if="error" class="mb-4">{{ error }}</Notice>
 
         <div class="flex min-h-16 items-center justify-between gap-4">
           <div role="img" :aria-label="`Step ${step + 1} of ${slides.length}`" class="flex gap-1.5">
@@ -74,6 +74,8 @@
 </template>
 
 <script setup>
+import Notice from './Notice.vue';
+import { ask } from '../confirm';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { QrCode } from 'lucide-vue-next';
 
@@ -124,8 +126,11 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer.disconnect());
 const start = (importExisting) => emit('create', importExisting);
-const createNew = () => {
-  if (window.confirm('This browser will switch to a new, separate classroom. Continue only if you have the old recovery QR or no longer need those records.')) start(props.hasLegacy);
+const createNew = async () => {
+  if (await ask({ title: 'Set up a new classroom?', action: 'Set up new classroom', danger: true,
+    message: 'This browser will switch to a separate classroom. Continue only if you have the old recovery QR or no longer need those records.' })) {
+    start(props.hasLegacy);
+  }
 };
 </script>
 

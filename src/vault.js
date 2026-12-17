@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ask } from './confirm';
 import { supabase } from './supabase';
 import { data, restore, readLegacyBackup } from './store';
 import { BACKUP_APP, parseBackup } from './utils/ledger';
@@ -200,7 +201,8 @@ export function useVault() {
   const reopen = () => pending && unlock(pending);
   const reload = async () => {
     if (!ready.value || writing) return;
-    if (serialize() !== synced && !window.confirm('Replace local changes with the cloud copy? Download a backup first.')) return;
+    if (serialize() !== synced && !await ask({ title: 'Reload cloud copy?', action: 'Replace my changes', danger: true,
+      message: 'Changes on this device will be replaced. Download a backup first.' })) return;
     try {
       const { data: row, error: problem } = await supabase.rpc('fund_vault_read', { p_code: code });
       if (problem || !row) throw problem || new Error('Unavailable');
@@ -222,19 +224,21 @@ export function useVault() {
     if (status.value === 'offline' && serialize() === synced) return reload();
     await save();
   };
-  const importLegacy = () => {
+  const importLegacy = async () => {
     const legacy = readLegacyBackup();
     if (!legacy || !canImport.value) return;
-    if (!window.confirm('Import the old browser records into this shared ledger?')) return;
+    if (!await ask({ title: 'Import old records?', action: 'Import records',
+      message: 'The records saved in this browser will be added to this shared classroom.' })) return;
     restore(parseBackup(JSON.stringify(legacy)));
     canImport.value = false;
   };
-  const lock = () => {
+  const lock = async () => {
     if (writing) { error.value = 'Wait for the current save to finish.'; return; }
-    const warning = serialize() !== synced
-      ? 'Unsynced changes will be discarded on this device. Download a backup first. Lock anyway?'
-      : 'You will need the recovery QR to open this classroom again. Have you saved it?';
-    if (!window.confirm(warning)) return;
+    const unsynced = serialize() !== synced;
+    if (!await ask({ title: 'Lock records?', action: 'Lock records', danger: unsynced, message: unsynced
+      ? 'Unsynced changes will be discarded on this device. Download a backup first.'
+      : 'You will need the recovery QR to open this classroom again. Make sure you have saved it.' })) return;
+    if (writing || !ready.value) return;
     clearTimeout(timer);
     try {
       localStorage.removeItem(rememberedKey);

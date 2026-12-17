@@ -2,7 +2,7 @@
   <div>
     <label class="block">
       <span class="label">Category</span>
-      <select :value="adding ? NEW : modelValue" class="field" required @change="choose($event.target.value)">
+      <select :value="adding ? NEW : modelValue" class="field" required data-error="Choose or add a category." :aria-invalid="!!(error || missing) || undefined" @change="choose($event.target.value)">
         <option value="" disabled>Select a category</option>
         <option v-for="name in categories" :key="name" :value="name">{{ name }}</option>
         <option :value="NEW">+ Add new category</option>
@@ -12,7 +12,7 @@
       <input v-model="name" type="text" class="field" aria-label="New category name" placeholder="New category name" @keydown.enter.prevent="create" />
       <button type="button" class="btn-secondary" @click="create">Add</button>
     </div>
-    <p v-if="error" role="alert" class="mt-1 text-sm text-danger">{{ error }}</p>
+    <p v-if="error || missing" role="alert" class="mt-1 text-sm text-danger">{{ error || missing }}</p>
   </div>
 </template>
 
@@ -22,7 +22,7 @@ import { addCategory, categories } from '../store';
 import { cleanName } from '../utils/ledger';
 
 const NEW = '_new';
-defineProps({ modelValue: String });
+defineProps({ modelValue: String, missing: String });
 const emit = defineEmits(['update:modelValue']);
 const adding = ref(false);
 const name = ref('');

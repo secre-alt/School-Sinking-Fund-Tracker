@@ -79,6 +79,6 @@ const report = computed(() => fundReport({
 const exportCsv = () => download('fund-' + kind.value + '-' + date + '.csv', '\uFEFF' + reportCsv(report.value), 'text/csv;charset=utf-8');
 const print = () => {
   // Only interpolated text from the Vue-rendered preview is used in the print document.
-  if (!printDocument(reportTypes[kind.value], preview.value.innerHTML)) notify('Allow pop-ups to print this report.');
+  if (!printDocument(reportTypes[kind.value], preview.value.innerHTML)) notify('Allow pop-ups to print this report.', 'error');
 };
 </script>

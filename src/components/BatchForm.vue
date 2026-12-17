@@ -2,7 +2,7 @@
   <BaseDialog bottom wide :show="show" title="Batch entry" @close="$emit('close')">
     <p v-if="!students.length" class="text-muted">Add your class list first, in the Students section.</p>
     <form v-else class="space-y-4" @submit.prevent="save">
-      <CategorySelect v-model="category" />
+      <CategorySelect v-model="category" :missing="category ? '' : error" />
       <div class="grid gap-2 sm:grid-cols-2">
         <label class="block">
           <span class="label">Amount each (₱)</span>
@@ -32,7 +32,6 @@
         </ul>
       </fieldset>
 
-      <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
       <div class="receipt" aria-live="polite">
         <p>{{ picked.length }} selected × {{ peso(amount) }} <strong>{{ peso(total) }}</strong></p>
         <div v-if="above" class="text-amber-900">{{ above }} selected will exceed the target. Each student receives the same payment amount.</div>

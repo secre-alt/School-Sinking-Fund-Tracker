@@ -155,7 +155,7 @@ try {
   await click('Dashboard');
   assert.match(await main.innerText(), /₱90.00/);
   await click('Settings');
-  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByLabel('Backup file').setInputFiles(file);
   await click('Replace records');
   await click('Dashboard');
   assert.match(await main.innerText(), /₱240.00/);

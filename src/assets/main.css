@@ -189,3 +189,4 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 .field::placeholder { color: var(--muted, #475569); opacity: .9; }
 
 [data-theme="dark"] .dark-accent { color: #6cb8ff !important; }
+.field[aria-invalid="true"] { outline: 2px solid var(--danger, #b91c1c); outline-offset: -2px; }

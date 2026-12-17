@@ -9,7 +9,7 @@
           <span class="label">Amount (₱)</span>
           <input v-model="form.amount" type="number" inputmode="decimal" min="0.01" step="any" class="field tabular-nums" required />
         </label>
-        <CategorySelect v-model="form.category" />
+        <CategorySelect v-model="form.category" :missing="form.category ? '' : error" />
         <div v-if="form.category" class="receipt" role="status">
           <p>Available before expense <strong class="money">{{ peso(available) }}</strong></p>
           <p>Balance after expense <strong class="money">{{ peso(after) }}</strong></p>
@@ -19,7 +19,6 @@
           <span class="label">Date</span>
           <input v-model="form.date" type="date" class="field" required />
         </label>
-        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
         <div class="form-actions">
           <button type="button" class="btn-secondary" @click="show = false">Cancel</button>
           <button type="submit" class="btn-primary">{{ form.id ? 'Save changes' : 'Record expense' }}</button>

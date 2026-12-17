@@ -25,7 +25,7 @@
       <button type="button" class="link !text-danger" @click="profileAvatar = ''">Remove photo</button>
     </div>
     <PhotoCropper v-if="pending" :src="pending" @done="usePhoto" @cancel="pending = ''" />
-    <input ref="galleryInput" type="file" accept="image/*" class="sr-only" @change="uploadGallery" />
+    <input ref="galleryInput" type="file" aria-label="Profile photo" accept="image/*" class="sr-only" @change="uploadGallery" />
 
     <div v-if="cameraOpen" class="mt-4">
       <video ref="video" autoplay playsinline muted class="aspect-square w-full rounded-xl bg-slate-950 object-cover"></video>

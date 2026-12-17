@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import {
   BACKUP_APP, buildLedger, categorySummary, cleanName, nameKey, newId, sum, tidyCategories, tidyRecords, tidyTargets, uniqueNames
 } from './utils/ledger';
-import { today } from './utils/formatters';
+import { today, peso } from './utils/formatters';
 
 const DEFAULT_CATEGORIES = ['Building Maintenance', 'Equipment', 'School Events'];
 // "contributions" and "fundCategories" are the keys earlier versions used; keep them.
@@ -16,12 +16,17 @@ const KEYS = {
 };
 
 // Status messages and undo offers are separate, so a later save can't take an undo away.
-export const toast = ref('');
+export const toast = ref(null);
 let toastTimer;
-export const notify = (message) => {
+export const dismiss = () => {
   clearTimeout(toastTimer);
-  toast.value = message;
-  toastTimer = setTimeout(() => { toast.value = ''; }, 3000);
+  toast.value = null;
+};
+// Errors stay until closed; confirmations leave on their own.
+export const notify = (message, type = 'success') => {
+  dismiss();
+  toast.value = { message, type };
+  if (type === 'success') toastTimer = setTimeout(dismiss, 3500);
 };
 
 export const undos = ref([]);
@@ -140,18 +145,18 @@ export const saveContribution = ({ totalPaid, ...entry }) => {
     renameStudent(before.studentName, studentName);
   }
   upsert('contributions', { ...entry, studentName });
-  notify(entry.id ? 'Changes saved' : `Added contribution for ${studentName}`);
+  notify(entry.id ? `Changes saved for ${studentName}` : `${peso(entry.amount)} added for ${studentName}`);
 };
 export const addBatch = (names, { fundCategory, amount, date }) => {
   names.forEach((studentName) => data.contributions.push({ id: newId(), studentName, fundCategory, amount, date: date || today() }));
-  notify(`Added ${names.length} ${names.length === 1 ? 'contribution' : 'contributions'}`);
+  notify(`${peso(amount)} added for ${names.length} ${names.length === 1 ? 'student' : 'students'}`);
 };
 export const deleteContribution = (entry) =>
   removeWithUndo('contributions', entry.id, `Deleted ${entry.studentName}'s contribution`);
 
 export const saveExpense = (expense) => {
   upsert('expenses', expense);
-  notify(expense.id ? 'Changes saved' : 'Expense recorded');
+  notify(expense.id ? `Changes saved for ${expense.description}` : `${peso(expense.amount)} expense recorded: ${expense.description}`);
 };
 export const deleteExpense = (expense) => removeWithUndo('expenses', expense.id, `Deleted "${expense.description}"`);
 

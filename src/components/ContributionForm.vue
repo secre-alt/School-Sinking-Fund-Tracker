@@ -9,7 +9,7 @@
         </datalist>
       </label>
 
-      <CategorySelect v-model="form.fundCategory" />
+      <CategorySelect v-model="form.fundCategory" :missing="form.fundCategory ? '' : error" />
       <div>
         <label class="block">
           <span class="label">Amount (₱)</span>
@@ -35,8 +35,7 @@
           Use outstanding amount · {{ peso(outstanding) }}
         </button>
       </div>
-      <p v-if="saved" role="status" class="text-sm text-paid">{{ saved }}</p>
-      <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+      <p v-if="saved" role="status" class="flex items-center gap-2 text-sm font-medium text-paid"><CircleCheck class="size-4 shrink-0" aria-hidden="true" />{{ saved }}</p>
       <div class="form-actions max-sm:grid max-sm:grid-cols-[auto_1fr]">
         <button type="button" class="btn-secondary" @click="$emit('close')">Cancel</button>
         <button type="submit" class="btn-primary">{{ form.id ? 'Save changes' : 'Add contribution' }}</button>
@@ -48,6 +47,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { CircleCheck } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
 import CategorySelect from './CategorySelect.vue';
 import { data, ledger, saveContribution, students, storageWarning } from '../store';

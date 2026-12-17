@@ -20,7 +20,7 @@
         <ClassroomQr v-if="accessCode" :url="accessQrUrl" />
         <p v-if="cloudStatus === 'synced'" role="status" class="mt-2 text-sm text-paid">All changes are synced.</p>
         <p v-else-if="cloudStatus === 'pending' || cloudStatus === 'saving'" role="status" class="mt-2 text-sm text-muted">Syncing changes…</p>
-        <p v-if="cloudError" role="alert" class="mt-2 text-sm text-danger">{{ cloudError }}</p>
+        <Notice v-if="cloudError" :tone="cloudStatus === 'error' ? 'error' : 'warning'" class="mt-3">{{ cloudError }}</Notice>
         <div class="mt-3 flex flex-wrap gap-2">
           <button v-if="cloudStatus === 'conflict'" type="button" class="btn-secondary" @click="$emit('reload-cloud')">Reload cloud copy</button>
           <button v-else-if="cloudStatus === 'error' || cloudStatus === 'offline'" type="button" class="btn-secondary" @click="$emit('retry-sync')">Retry sync</button>
@@ -57,7 +57,7 @@
         <button type="button" class="btn-secondary" @click="saveCsv">Export CSV for spreadsheets</button>
         <input ref="fileInput" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-label="Backup file" @change="readFile" />
       </div>
-      <p v-if="fileError" role="alert" class="mt-2 text-sm text-danger">{{ fileError }}</p>
+      <Notice v-if="fileError" class="mt-3">{{ fileError }}</Notice>
     </section>
 
     <section v-show="shows('about')">
@@ -90,6 +90,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import BaseDialog from './BaseDialog.vue';
 import ClassroomQr from './ClassroomQr.vue';
+import Notice from './Notice.vue';
 import ReportDetails from './ReportDetails.vue';
 import { ChevronLeft, ChevronRight, Cloud, DatabaseBackup, Facebook, FileSignature, Github, Info, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
 import { version } from '../../package.json';

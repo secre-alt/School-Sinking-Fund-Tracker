@@ -73,13 +73,13 @@ try {
   await second.getByRole('dialog').getByRole('button', { name: 'Add contribution', exact: true }).click();
   await second.getByRole('alert').getByText('Another device changed these records.', { exact: false }).waitFor();
   await second.getByRole('button', { name: 'Settings', exact: true }).click();
-  second.on('dialog', dialog => dialog.accept());
   await second.getByRole('button', { name: 'Reload cloud copy' }).last().click();
+  await second.getByRole('dialog').getByRole('button', { name: 'Replace my changes' }).click();
   await second.getByText('All changes are synced.').waitFor();
   assert.equal(row.revision, 2);
   await first.getByRole('button', { name: 'Settings', exact: true }).click();
-  first.once('dialog', dialog => dialog.accept());
   await first.getByRole('button', { name: 'Lock records' }).click();
+  await first.getByRole('dialog').getByRole('button', { name: 'Lock records' }).click();
   await first.getByRole('button', { name: 'Skip' }).waitFor();
   const creator = await device();
   await creator.getByRole('button', { name: 'Next' }).click();
