@@ -4,7 +4,7 @@
       <div class="flex max-w-full rounded-xl bg-paper p-1" role="group" aria-label="Transaction type">
         <button v-for="tab in tabs" :key="tab.id" :aria-pressed="type === tab.id"
           class="min-h-11 rounded-lg px-1.5 text-xs font-medium sm:px-4 sm:text-sm"
-          :class="type === tab.id ? 'bg-white text-navy shadow-sm ring-1 ring-rule' : 'text-muted'"
+          :class="type === tab.id ? 'bg-surface text-action shadow-sm ring-1 ring-rule' : 'text-muted'"
           @click="type = tab.id">{{ tab.label }}</button>
       </div>
       <button class="btn-secondary gap-2 max-sm:hidden" @click="$emit('expense', { category })"><ArrowUpRight class="size-4" />Record expense</button>

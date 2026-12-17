@@ -1,54 +1,27 @@
 <template>
   <div class="space-y-10">
-    <section aria-labelledby="categories-title">
-      <h2 id="categories-title" class="border-b border-ink pb-2 text-sm font-semibold">Categories and targets</h2>
-      <p class="mt-2 text-sm text-muted">A target is what each student should pay. Leave it empty if there is none.</p>
-      <p aria-live="polite" class="text-sm text-danger">{{ error }}</p>
-      <ul class="divide-y divide-rule">
-        <li v-for="name in categories" :key="name" class="py-2">
-          <form v-if="editing === name" class="flex flex-wrap gap-2" @submit.prevent="rename(name)">
-            <input v-model="newName" type="text" class="field flex-1" :aria-label="`New name for ${name}`" />
-            <button type="submit" class="btn-secondary">Save</button>
-            <button type="button" class="link" @click="editing = ''">Cancel</button>
-          </form>
-          <div v-else class="flex flex-wrap items-center justify-between gap-2">
-            <span class="min-w-0 break-words">{{ name }}</span>
-            <span class="flex items-center gap-3">
-              <label class="flex items-center gap-2 text-sm text-muted">
-                Target ₱
-                <input
-                  :value="data.targets[name] ?? ''"
-                  type="number" inputmode="decimal" min="0" step="any"
-                  class="field !w-24 tabular-nums"
-                  :aria-label="`Target per student for ${name}`"
-                  @change="setTarget(name, $event.target.value)"
-                />
-              </label>
-              <button type="button" class="link" :aria-label="`Rename ${name}`" @click="startRename(name)">Rename</button>
-              <button v-if="!categoryInUse(name)" type="button" class="link !text-danger" :aria-label="`Remove ${name}`" @click="removeCategory(name)">Remove</button>
-            </span>
-          </div>
-        </li>
-      </ul>
-      <form class="mt-2 flex gap-2" @submit.prevent="add">
-        <input v-model="added" type="text" class="field" aria-label="New category name" placeholder="New category name" />
-        <button type="submit" class="btn-secondary">Add</button>
-      </form>
-      <p class="mt-2 text-sm text-muted">Categories with records can be renamed but not removed.</p>
+    <section>
+      <h2 class="panel-title">Appearance</h2>
+      <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Theme">
+        <button v-for="item in themes" :key="item.id" :aria-pressed="theme === item.id" class="gap-2"
+          :class="theme === item.id ? 'btn-primary' : 'btn-secondary'" @click="theme = item.id">
+          <component :is="item.icon" class="size-4" />{{ item.label }}
+        </button>
+      </div>
+      <p v-if="preferenceError" role="alert" class="mt-2 text-sm text-danger">{{ preferenceError }}</p>
     </section>
-
-    <section aria-labelledby="report-title">
-      <h2 id="report-title" class="border-b border-ink pb-2 text-sm font-semibold">Fund report</h2>
-      <p class="mt-2 text-sm text-muted">A printable summary of collections, expenses and progress toward targets.</p>
-      <label class="flex min-h-[44px] items-center gap-3 text-sm">
-        <input v-model="includeNames" type="checkbox" class="h-5 w-5 accent-navy" />
-        List the students who still owe
-      </label>
-      <button type="button" class="btn-primary" @click="printReport">Print report</button>
+    <section>
+      <h2 class="panel-title">Organization and signatures</h2>
+      <p class="mb-4 text-sm text-muted">Optional details appear on printed reports. Settings save automatically in this browser and stay separate from financial backups.</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label v-for="(label, id) in fields" :key="id" class="min-w-0">
+          <span class="label">{{ label }}</span>
+          <input v-model.trim="profile[id]" class="field" maxlength="120" />
+        </label>
+      </div>
     </section>
-
     <section aria-labelledby="backup-title">
-      <h2 id="backup-title" class="border-b border-ink pb-2 text-sm font-semibold">Backup</h2>
+      <h2 id="backup-title" class="panel-title">Backup</h2>
       <p class="mt-2 text-sm text-muted">Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.</p>
       <div class="mt-3 flex flex-wrap gap-2">
         <button type="button" class="btn-primary" @click="saveBackup">Download backup</button>
@@ -59,6 +32,10 @@
       <p v-if="fileError" role="alert" class="mt-2 text-sm text-danger">{{ fileError }}</p>
     </section>
 
+    <section>
+      <h2 class="panel-title">About</h2>
+      <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · Financial records are stored locally.</p>
+    </section>
     <BaseDialog :show="!!pending" title="Replace all records?" @close="pending = null">
       <template v-if="pending">
         <p class="mb-3">The backup has {{ pending.contributions.length }} contributions, {{ pending.expenses.length }} expenses and {{ pending.students.length }} students on the class list.</p>
@@ -76,52 +53,22 @@
 <script setup>
 import { ref } from 'vue';
 import BaseDialog from './BaseDialog.vue';
-import {
-  addCategory, backupJson, cashOnHand, categories, categoryInUse, collected, data, ledger, notify,
-  removeCategory, renameCategory, restore, setTarget, spent, students, summary
-} from '../store';
+import { Monitor, Moon, Sun } from 'lucide-vue-next';
+import { version } from '../../package.json';
+import { profile, theme, fields, preferenceError } from '../preferences';
+import { backupJson, data, ledger, notify, restore } from '../store';
 import { today } from '../utils/formatters';
-import { download, printDocument } from '../utils/files';
+import { download } from '../utils/files';
 import { parseBackup, toCsv } from '../utils/ledger';
-import { fundReport } from '../utils/report';
 
-const editing = ref('');
-const newName = ref('');
-const added = ref('');
-const error = ref('');
-const includeNames = ref(false);
+const themes = [
+  { id: 'system', label: 'System', icon: Monitor },
+  { id: 'light', label: 'Light', icon: Sun },
+  { id: 'dark', label: 'Dark', icon: Moon }
+];
 const fileInput = ref(null);
 const fileError = ref('');
 const pending = ref(null);
-
-const startRename = (name) => {
-  editing.value = name;
-  newName.value = name;
-  error.value = '';
-};
-const rename = (name) => {
-  error.value = renameCategory(name, newName.value);
-  if (!error.value) editing.value = '';
-};
-const add = () => {
-  error.value = addCategory(added.value);
-  if (!error.value) added.value = '';
-};
-
-const printReport = () => {
-  const opened = printDocument('School Sinking Fund Report', fundReport({
-    summary: summary.value,
-    expenses: data.expenses,
-    students: students.value,
-    ledger: ledger.value,
-    targets: data.targets,
-    collected: collected.value,
-    spent: spent.value,
-    cash: cashOnHand.value,
-    includeNames: includeNames.value
-  }));
-  if (!opened) notify('Allow pop-ups for this site to print.');
-};
 
 const saveBackup = () => download(`sinking-fund-backup-${today()}.json`, backupJson(), 'application/json');
 // The leading byte-order mark makes Excel read ₱ and ñ correctly.

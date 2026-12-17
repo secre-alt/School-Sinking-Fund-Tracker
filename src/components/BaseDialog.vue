@@ -3,7 +3,7 @@
   <dialog
     ref="dialog"
     :aria-label="title"
-    class="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] rounded-md border border-slate-300 p-0 text-ink shadow-xl backdrop:bg-slate-900/50"
+    class="m-auto bg-surface max-h-[90dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line p-0 text-ink shadow-xl backdrop:bg-slate-900/50"
     :class="[wide ? 'max-w-2xl' : 'max-w-md', bottom && 'max-lg:mb-0 max-lg:w-full max-lg:rounded-t-2xl max-lg:pb-[env(safe-area-inset-bottom)]']"
     @cancel.prevent="$emit('close')"
     @click.self="$emit('close')"

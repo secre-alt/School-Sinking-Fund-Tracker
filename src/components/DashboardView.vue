@@ -56,18 +56,18 @@
             </div>
           </dl>
         </div>
-        <p v-else class="mt-4 text-sm text-muted">{{ selected ? 'Add your class list to track who has paid.' : 'Add a fund in Settings to track payments.' }}</p>
+        <p v-else class="mt-4 text-sm text-muted">{{ selected ? 'Add your class list to track who has paid.' : 'Add a fund in Funds to track payments.' }}</p>
         <button v-if="selected" class="link mt-3 gap-2 text-paid" @click="$emit('students', selected)">
           {{ students.length ? 'View students' : 'Set up class list' }}<ArrowRight class="size-4" />
         </button>
-        <button v-else class="link" @click="$emit('navigate', 'settings')">Add a fund</button>
+        <button v-else class="link" @click="$emit('navigate', 'funds')">Add a fund</button>
       </section>
     </div>
 
     <section class="panel">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="panel-title">Fund balances</h2>
-        <button class="link gap-1 text-paid" @click="$emit('navigate', 'settings')">Manage funds<ArrowRight class="size-4" /></button>
+        <button class="link gap-1 text-paid" @click="$emit('navigate', 'funds')">Manage funds<ArrowRight class="size-4" /></button>
       </div>
       <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <button v-for="fund in summary" :key="fund.name" class="min-w-0 rounded-xl border border-rule p-4 text-left hover:bg-paper" @click="$emit('select', fund.name)">

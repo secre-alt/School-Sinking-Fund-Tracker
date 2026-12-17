@@ -4,22 +4,24 @@
       <Header :view="view" @navigate="navigate" @add="openAdd" @batch="openBatch" @expense="newExpense" />
       <p v-if="storageWarning" role="alert" class="mb-4 rounded-lg border border-danger bg-red-50 px-4 py-3 text-sm text-danger">{{ storageWarning }}</p>
       <main>
-        <DashboardView v-show="view === 'dashboard'" @select="selectCategory" @navigate="navigate"
+        <DashboardView class="page-view" v-show="view === 'dashboard'" @select="selectCategory" @navigate="navigate"
           @students="showStudents" @expense="newExpense" @add="openAdd" />
         <!-- Preserve search, pagination and filters when leaving a section. -->
         <div v-show="view !== 'dashboard'" class="panel">
-          <RecordsView ref="records" v-show="view === 'records'" v-model:category="category"
+          <RecordsView class="page-view" ref="records" v-show="view === 'records'" v-model:category="category"
             @add="openAdd" @expense="openExpense" @add-funds="addFunds" @edit="editContribution" />
-          <StudentsView ref="studentList" @payment="addFunds" @batch="openBatch" v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
-          <SettingsView v-show="view === 'settings'" />
+          <StudentsView class="page-view" ref="studentList" @payment="addFunds" @batch="openBatch" v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
+          <FundsView class="page-view" v-if="view === 'funds'" @transactions="selectCategory" @students="showStudents" @report="showReport" />
+          <ReportsView class="page-view" v-if="view === 'reports'" :initial-fund="reportFund" />
+          <SettingsView class="page-view" v-show="view === 'settings'" />
         </div>
       </main>
     </div>
     <Footer />
 
     <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex flex-col items-center gap-2 px-4">
-      <p v-if="toast" class="rounded bg-ink px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
-      <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-ink px-4 py-1 text-sm text-white shadow-lg">
+      <p v-if="toast" class="rounded bg-slate-800 px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
+      <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-slate-800 px-4 py-1 text-sm text-white shadow-lg">
         <p class="min-w-0 break-words py-1">{{ undo.message }}</p>
         <button type="button" class="min-h-[44px] shrink-0 px-2 font-semibold underline" @click="undo.run()">Undo</button>
       </div>
@@ -40,6 +42,8 @@ import DashboardView from './components/DashboardView.vue';
 import RecordsView from './components/RecordsView.vue';
 import StudentsView from './components/StudentsView.vue';
 import ExpensesView from './components/ExpensesView.vue';
+import FundsView from './components/FundsView.vue';
+import ReportsView from './components/ReportsView.vue';
 import SettingsView from './components/SettingsView.vue';
 import ContributionForm from './components/ContributionForm.vue';
 import BatchForm from './components/BatchForm.vue';
@@ -52,7 +56,13 @@ const studentList = ref(null);
 const studentCategory = ref('');
 const expenses = ref(null);
 const records = ref(null);
+const reportFund = ref('');
+const showReport = name => {
+  navigate('reports');
+  reportFund.value = name;
+};
 const navigate = (id) => {
+  reportFund.value = '';
   if (id === 'expenses') {
     records.value.resetFilters('expense');
     id = 'records';

@@ -39,7 +39,7 @@
           <dd class="money sm:mt-1 sm:text-lg font-semibold">{{ peso(totalDue(rows)) }}</dd>
         </div>
         <div v-else class="self-center text-muted">
-          {{ category ? 'Any payment counts as paid. Set a target in Settings to track balances.' : 'Choose a fund to see payment status and balances.' }}
+          {{ category ? 'Any payment counts as paid. Set a target in Funds to track balances.' : 'Choose a fund to see payment status and balances.' }}
         </div>
       </dl>
       <div v-if="category" role="group" aria-label="Payment status" class="mt-3 flex flex-wrap gap-1.5">

@@ -1,5 +1,5 @@
 <template>
-  <aside class="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-rule bg-white px-4 py-7 lg:flex">
+  <aside class="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-rule bg-surface px-4 py-7 lg:flex">
     <div class="mb-10 flex items-center gap-3 px-2">
       <span class="rounded-xl bg-navy p-2.5 text-emerald-300"><Wallet /></span>
       <div class="font-semibold leading-5">Sinking Fund<br><span class="text-sm font-normal text-muted">Tracker</span></div>
@@ -20,7 +20,7 @@
     </div>
   </aside>
 
-  <nav aria-label="Mobile" class="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-rule bg-white lg:hidden">
+  <nav aria-label="Mobile" class="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-rule bg-surface lg:hidden">
     <button v-for="item in mobile" :key="item.id" class="mobile-tab"
       :aria-current="item.active ? 'page' : undefined" @click="item.sheet ? sheet = item.sheet : go(item.id)">
       <span v-if="item.id === 'add'" class="rounded-full bg-navy p-3 text-white"><Plus /><span class="sr-only">Quick actions</span></span>
@@ -48,7 +48,9 @@
     </template>
     <template v-else-if="sheet === 'More'">
       <button class="nav-item" @click="go('expenses')"><Receipt />Expenses</button>
-      <button class="nav-item" @click="go('settings')"><Settings />Settings</button>
+      <button v-for="item in pages.slice(3)" :key="item.id" class="nav-item" @click="go(item.id)">
+        <component :is="item.icon" />{{ item.label }}
+      </button>
       <button class="nav-item" @click="sheet = 'About'"><Info />About</button>
     </template>
     <p v-else class="text-muted">Track student contributions, payments and expenses. Records are stored only in this browser. Download a backup from Settings regularly.</p>
@@ -57,7 +59,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { ArrowUpRight, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
+import { ArrowUpRight, FileText, Layers, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
 
 const props = defineProps({ view: String });
@@ -67,6 +69,8 @@ const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'records', label: 'Transactions', icon: ListFilter },
   { id: 'students', label: 'Students', icon: UsersRound },
+  { id: 'funds', label: 'Funds', icon: Layers },
+  { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'settings', label: 'Settings', icon: Settings }
 ];
 const mobile = computed(() => [
@@ -74,7 +78,7 @@ const mobile = computed(() => [
   { ...pages[1], label: 'Records', active: props.view === 'records' },
   { id: 'add', sheet: 'Quick actions' },
   { ...pages[2], active: props.view === 'students' },
-  { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: props.view === 'settings' }
+  { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: ['settings', 'reports', 'funds'].includes(props.view) }
 ]);
 const go = (id) => {
   sheet.value = '';

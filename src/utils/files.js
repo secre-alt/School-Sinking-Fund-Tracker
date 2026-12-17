@@ -18,6 +18,10 @@ export const printDocument = (title, body) => {
     h1 { font-size: 20px; } h2 { font-size: 15px; margin-top: 24px; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
     th, td { border-bottom: 1px solid #cbd5e1; padding: 6px 4px; text-align: left; }
+    header { text-align: center; } h2, thead { break-after: avoid; } tr, .signatures { break-inside: avoid; }
+    td, th, header, footer { overflow-wrap: anywhere; } th:last-child,td:last-child { text-align: right; }
+    .signatures, .report-totals { display:flex; justify-content:space-around; gap:20px; margin-top:24px; }
+    .report-totals strong { display:block; } .signatures div { text-align:center; border-top:1px solid; min-width:30%; margin-top:36px; padding-top:8px; }
     .n { text-align: right; white-space: nowrap; }
   </style></head><body>${body}</body></html>`);
   win.document.close();

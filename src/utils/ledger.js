@@ -96,7 +96,7 @@ export const categorySummary = (categories, contributions, expenses) =>
   });
 
 // Spreadsheet apps run cells that start with these characters as formulas.
-const csvCell = (value) => {
+export const csvCell = (value) => {
   let text = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
