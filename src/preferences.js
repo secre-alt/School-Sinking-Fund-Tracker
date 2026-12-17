@@ -1,4 +1,4 @@
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const key = 'sinkingFundPreferences';
@@ -18,6 +18,17 @@ export const profile = reactive(Object.fromEntries(Object.keys(fields).map(name 
   [name, typeof saved.profile?.[name] === 'string' ? saved.profile[name] : '']
 )));
 export const profileAvatar = ref(typeof saved.avatar === 'string' ? saved.avatar : '');
+
+// Images do not follow the page's reduced-motion setting, so people who prefer it get a still copy of the characters.
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const calmNow = ref(calm.matches);
+calm.addEventListener('change', () => { calmNow.value = calm.matches; });
+export const stillSrc = (url) => {
+  if (!calmNow.value || !url?.startsWith('data:image/svg+xml')) return url;
+  const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1)).replace(/<style>[\s\S]*?<\/style>/, '');
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+export const avatarSrc = computed(() => stillSrc(profileAvatar.value));
 export const theme = ref(['light', 'dark'].includes(saved.theme) ? saved.theme : 'system');
 const applyTheme = () => {
   const dark = theme.value === 'dark' || (theme.value === 'system' && media.matches);

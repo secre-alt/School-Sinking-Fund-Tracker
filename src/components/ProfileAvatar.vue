@@ -2,7 +2,7 @@
   <section>
     <div class="flex flex-col items-center text-center">
       <div class="size-28 overflow-hidden rounded-full bg-paper shadow-lg ring-4 ring-surface">
-        <img v-if="profileAvatar" :src="profileAvatar" alt="Current profile photo" class="size-full object-cover" />
+        <img v-if="profileAvatar" :src="avatarSrc" alt="Current profile photo" class="size-full object-cover" />
         <CircleUserRound v-else class="size-full p-5 text-muted" aria-hidden="true" />
       </div>
       <p class="mt-4 max-w-full text-2xl font-bold tracking-tight [overflow-wrap:anywhere]">{{ profile.organization || 'Your organization' }}</p>
@@ -43,7 +43,7 @@
           class="flex flex-col items-center gap-1 rounded-2xl p-1.5 text-xs font-medium transition active:scale-95 motion-reduce:transform-none"
           :class="profileAvatar === character.url ? 'bg-paper ring-2 ring-[#0066cc]' : 'hover:bg-paper'"
           :aria-pressed="profileAvatar === character.url" @click="pickCharacter(character)">
-          <img :src="character.url" alt="" class="aspect-square w-full rounded-full" />
+          <img :src="stillSrc(character.url)" alt="" class="aspect-square w-full rounded-full" />
           {{ character.name }}
         </button>
       </div>
@@ -56,7 +56,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Camera, CircleUserRound, ImagePlus, Smile } from 'lucide-vue-next';
-import { profile, profileAvatar } from '../preferences';
+import { avatarSrc, profile, profileAvatar, stillSrc } from '../preferences';
 import { characters } from '../characters';
 import PhotoCropper from './PhotoCropper.vue';
 
