@@ -41,11 +41,14 @@
       <button class="btn-secondary gap-2" @click="$emit('batch')"><UsersRound class="size-4" />Batch entry</button>
       <button class="btn-primary gap-2" @click="$emit('add')"><Plus class="size-4" />Add contribution</button>
     </div>
-    <button class="btn-secondary !w-12 !rounded-full !px-0 sm:hidden" aria-label="About browser storage" @click="sheet = 'About'"><HardDrive class="size-4" /></button>
+    <button class="btn-secondary !w-12 !rounded-full !px-0 sm:hidden" aria-label="Open user profile" @click="sheet = 'Profile'"><CircleUserRound class="size-4" /></button>
   </header>
 
   <BaseDialog :show="!!sheet" :title="sheet" bottom @close="sheet = ''">
-    <template v-if="sheet === 'Quick actions'">
+    <template v-if="sheet === 'Profile'">
+      <ReportDetails />
+    </template>
+    <template v-else-if="sheet === 'Quick actions'">
       <button class="nav-item" @click="action('add')"><Plus />Add contribution</button>
       <button class="nav-item" @click="action('expense')"><ArrowUpRight />Record expense</button>
       <button class="nav-item" @click="action('batch')"><UsersRound />Batch entry</button>
@@ -64,8 +67,9 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { useKeyboardOpen } from '../keyboard';
-import { ArrowUpRight, FileText, Layers, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
+import { ArrowUpRight, CircleUserRound, FileText, Layers, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
+import ReportDetails from './ReportDetails.vue';
 import { supabaseConfigured } from '../supabase';
 
 const props = defineProps({ view: String });
