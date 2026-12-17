@@ -17,8 +17,8 @@
       <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" @click="galleryInput.click()">
         <ImagePlus class="size-6" />Gallery
       </button>
-      <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" @click="openSketch">
-        <Pencil class="size-6" />Sketch
+      <button type="button" class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-paper text-xs font-medium text-[#0066cc] dark-accent transition active:scale-95 motion-reduce:transform-none" @click="openCharacters">
+        <Smile class="size-6" />Characters
       </button>
     </div>
     <div v-if="choosing && profileAvatar" class="text-center">
@@ -36,19 +36,16 @@
       </div>
     </div>
 
-    <div v-if="sketchOpen" class="mt-4">
-      <canvas ref="sketchCanvas" width="512" height="512"
-        class="w-full touch-none rounded-xl border border-line bg-white"
-        @pointerdown="startSketch" @pointermove="drawSketch" @pointerup="stopSketch" @pointerleave="stopSketch"></canvas>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <button v-for="color in colors" :key="color" type="button"
-          class="size-11 rounded-full border-4 border-surface ring-line"
-          :class="brush === color ? 'ring-4' : 'ring-1'"
-          :style="{ background: color }" :aria-label="`Use ${color}`" :aria-pressed="brush === color"
-          @click="brush = color"></button>
-        <button type="button" class="btn-secondary ml-auto" @click="drawCharacter">Add character</button>
-        <button type="button" class="btn-secondary" @click="clearSketch">Clear</button>
-        <button type="button" class="btn-primary" @click="saveSketch">Save avatar</button>
+    <div v-if="charactersOpen" class="mt-4">
+      <p class="mb-2 text-sm font-semibold">Pick a character</p>
+      <div class="grid grid-cols-4 gap-3">
+        <button v-for="character in characters" :key="character.name" type="button"
+          class="flex flex-col items-center gap-1 rounded-2xl p-1.5 text-xs font-medium transition active:scale-95 motion-reduce:transform-none"
+          :class="profileAvatar === character.url ? 'bg-paper ring-2 ring-[#0066cc]' : 'hover:bg-paper'"
+          :aria-pressed="profileAvatar === character.url" @click="pickCharacter(character)">
+          <img :src="character.url" alt="" class="aspect-square w-full rounded-full" />
+          {{ character.name }}
+        </button>
       </div>
     </div>
 
@@ -58,16 +55,16 @@
 
 <script setup>
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { Camera, CircleUserRound, ImagePlus, Pencil } from 'lucide-vue-next';
+import { Camera, CircleUserRound, ImagePlus, Smile } from 'lucide-vue-next';
 import { profile, profileAvatar } from '../preferences';
+import { characters } from '../characters';
 import PhotoCropper from './PhotoCropper.vue';
 
 const galleryInput = ref(null);
 const video = ref(null);
 const captureCanvas = ref(null);
-const sketchCanvas = ref(null);
 const cameraOpen = ref(false);
-const sketchOpen = ref(false);
+const charactersOpen = ref(false);
 const cameraBusy = ref(false);
 const avatarError = ref('');
 const choosing = ref(false);
@@ -92,11 +89,11 @@ const openCamera = async () => {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
     if (unmounted) return closeCamera();
     cameraOpen.value = true;
-    sketchOpen.value = false;
+    charactersOpen.value = false;
     await nextTick();
     video.value.srcObject = stream;
   } catch {
-    avatarError.value = 'Camera permission was not granted. You can still use Gallery or Sketch.';
+    avatarError.value = 'Camera permission was not granted. You can still use Gallery or Characters.';
   } finally {
     cameraBusy.value = false;
   }
@@ -122,7 +119,7 @@ const uploadGallery = (event) => {
   event.target.value = '';
   if (!file) return;
   closeCamera();
-  sketchOpen.value = false;
+  charactersOpen.value = false;
   avatarError.value = '';
   const image = new Image();
   const url = URL.createObjectURL(file);
@@ -135,83 +132,16 @@ const uploadGallery = (event) => {
 };
 watch(pending, (_, old) => { if (old.startsWith('blob:')) URL.revokeObjectURL(old); });
 
-const colors = ['#14213d', '#2563eb', '#059669', '#dc2626', '#f59e0b', '#a855f7'];
-const brush = ref(colors[0]);
-let drawing = false;
-let previous = null;
-const openSketch = async () => {
+const openCharacters = () => {
   cameraOpen.value && closeCamera();
   pending.value = '';
-  sketchOpen.value = true;
-  await nextTick();
-  clearSketch();
-  if (!profileAvatar.value) return;
-  const image = new Image();
-  image.onload = () => sketchCanvas.value?.getContext('2d').drawImage(image, 0, 0, 512, 512);
-  image.src = profileAvatar.value;
-};
-const point = (event) => {
-  const canvas = sketchCanvas.value;
-  const rect = canvas.getBoundingClientRect();
-  return { x: (event.clientX - rect.left) * (canvas.width / rect.width), y: (event.clientY - rect.top) * (canvas.height / rect.height) };
-};
-const startSketch = (event) => {
-  drawing = true;
-  previous = point(event);
-  sketchCanvas.value.setPointerCapture?.(event.pointerId);
-};
-const drawSketch = (event) => {
-  if (!drawing) return;
-  const next = point(event);
-  const context = sketchCanvas.value.getContext('2d');
-  context.strokeStyle = brush.value;
-  context.lineWidth = 14;
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  context.beginPath();
-  context.moveTo(previous.x, previous.y);
-  context.lineTo(next.x, next.y);
-  context.stroke();
-  previous = next;
-};
-const stopSketch = () => { drawing = false; previous = null; };
-const clearSketch = () => {
-  const canvas = sketchCanvas.value;
-  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-};
-const drawCharacter = () => {
-  if (!sketchCanvas.value) return;
-  clearSketch();
-  const context = sketchCanvas.value.getContext('2d');
-  context.fillStyle = '#dbeafe';
-  context.beginPath();
-  context.arc(256, 256, 220, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#f3c7a5';
-  context.beginPath();
-  context.arc(256, 230, 120, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#14213d';
-  context.beginPath();
-  context.arc(256, 158, 124, Math.PI, Math.PI * 2);
-  context.fill();
-  context.beginPath();
-  context.arc(256, 230, 122, Math.PI * 0.82, Math.PI * 0.18, true);
-  context.fill();
-  context.fillStyle = '#14213d';
-  context.beginPath();
-  context.arc(214, 220, 10, 0, Math.PI * 2);
-  context.arc(298, 220, 10, 0, Math.PI * 2);
-  context.fill();
-  context.strokeStyle = '#a65f45';
-  context.lineWidth = 8;
-  context.beginPath();
-  context.arc(256, 270, 42, 0.15 * Math.PI, 0.85 * Math.PI);
-  context.stroke();
-};
-const saveSketch = () => {
-  profileAvatar.value = sketchCanvas.value.toDataURL('image/png');
   avatarError.value = '';
+  charactersOpen.value = !charactersOpen.value;
+};
+const pickCharacter = (character) => {
+  profileAvatar.value = character.url;
+  charactersOpen.value = false;
+  choosing.value = false;
 };
 
 onBeforeUnmount(() => { pending.value.startsWith('blob:') && URL.revokeObjectURL(pending.value); unmounted = true; closeCamera(); });
