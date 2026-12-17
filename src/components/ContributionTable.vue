@@ -1,67 +1,35 @@
 <template>
-  <!-- Phones: tap a record to show its actions -->
-  <ul class="divide-y divide-rule border-y border-ink md:hidden">
-    <li v-for="c in contributions" :key="c.id">
-      <button type="button" class="block w-full py-3 text-left" :aria-expanded="openId === c.id" @click="openId = openId === c.id ? '' : c.id">
-        <span class="flex justify-between gap-3">
-          <span class="min-w-0 break-words font-medium">{{ c.studentName }}</span>
-          <span class="whitespace-nowrap font-semibold tabular-nums text-paid">+₱{{ formatCurrency(c.amount) }}</span>
+  <ul aria-label="Transactions" class="divide-y divide-rule border-y border-rule">
+    <li v-for="row in rows" :key="row.type + ':' + row.entry.id"
+      class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-3 text-sm md:grid-cols-[2fr_1.2fr_1fr_auto]">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="hidden rounded-full p-2 sm:block" :class="row.type === 'expense' ? 'bg-rose-50 text-danger' : 'bg-emerald-50 text-paid'">
+          <component :is="row.type === 'expense' ? ArrowUpRight : ArrowDownLeft" class="size-5" />
         </span>
-        <span class="flex justify-between gap-3 text-sm text-muted">
-          <span class="min-w-0">{{ formatDate(c.date) }} · {{ c.fundCategory }}</span>
-          <span class="whitespace-nowrap tabular-nums">Total ₱{{ formatCurrency(c.totalPaid) }}</span>
-        </span>
-      </button>
-      <RowActions v-if="openId === c.id" class="justify-end pb-1" :entry="c" @action="forward" />
+        <div class="min-w-0 [overflow-wrap:anywhere]">
+          <p class="font-semibold">{{ row.name }}</p>
+          <p class="text-xs text-muted">{{ row.type === 'expense' ? 'Expense' : 'Contribution' }} · {{ formatDate(row.entry.date) }}</p>
+        </div>
+      </div>
+      <span class="min-w-0 text-muted [overflow-wrap:anywhere] max-md:col-start-1 max-md:text-xs">{{ row.fund }}</span>
+      <div class="money text-left max-md:col-span-2 md:text-right">
+        <strong :class="row.type === 'expense' ? 'text-danger' : 'text-paid'">{{ row.type === 'expense' ? '−' : '+' }}{{ peso(row.entry.amount) }}</strong>
+        <p v-if="row.type === 'contribution'" class="text-xs text-muted">Student total · all funds {{ peso(row.entry.totalPaid) }}</p>
+      </div>
+      <button class="btn-secondary !px-3 max-md:col-start-2 max-md:row-start-1"
+        :aria-label="'Actions for ' + row.name" @click="active = row"><Ellipsis class="size-4" /></button>
     </li>
   </ul>
-
-  <table class="hidden w-full text-left text-sm md:table">
-    <thead class="border-b border-ink">
-      <tr>
-        <th v-for="col in columns" :key="col.key" scope="col" class="th" :class="col.right && 'text-right'" :aria-sort="ariaSort(col.key)">
-          <button v-if="col.sortable" type="button" class="hover:text-ink" :class="sortColumn === col.key && 'font-semibold text-ink'" @click="$emit('sort', col.key)">
-            {{ col.label }}<span v-if="sortColumn === col.key" aria-hidden="true">{{ sortDirection === 'asc' ? ' ↑' : ' ↓' }}</span>
-          </button>
-          <template v-else>{{ col.label }}</template>
-        </th>
-        <th scope="col" class="th !pr-0"><span class="sr-only">Actions</span></th>
-      </tr>
-    </thead>
-    <tbody class="divide-y divide-rule border-b border-rule">
-      <tr v-for="c in contributions" :key="c.id" class="hover:bg-paper">
-        <td class="whitespace-nowrap py-2 pr-4 text-muted">{{ formatDate(c.date) }}</td>
-        <td class="py-2 pr-4 font-medium">{{ c.studentName }}</td>
-        <td class="py-2 pr-4 text-muted">{{ c.fundCategory }}</td>
-        <td class="whitespace-nowrap py-2 pr-4 text-right font-medium tabular-nums text-paid">+₱{{ formatCurrency(c.amount) }}</td>
-        <td class="whitespace-nowrap py-2 pr-4 text-right tabular-nums">₱{{ formatCurrency(c.totalPaid) }}</td>
-        <td class="py-2"><RowActions class="justify-end" :entry="c" @action="forward" /></td>
-      </tr>
-    </tbody>
-  </table>
+  <RowActions :row="active" @close="active = null" @edit="$emit('edit', $event)" @add-funds="$emit('add-funds', $event)" />
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import { ArrowDownLeft, ArrowUpRight, Ellipsis } from 'lucide-vue-next';
 import RowActions from './RowActions.vue';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import { formatDate, peso } from '../utils/formatters';
 
-const props = defineProps({
-  contributions: { type: Array, default: () => [] },
-  sortColumn: String,
-  sortDirection: String
-});
-const emit = defineEmits(['sort', 'edit-contribution', 'add-funds', 'delete-contribution']);
-const openId = ref('');
-const forward = (event, entry) => emit(event, entry);
-
-const columns = [
-  { key: 'date', label: 'Date', sortable: true },
-  { key: 'studentName', label: 'Student', sortable: true },
-  { key: 'fundCategory', label: 'Category' },
-  { key: 'amount', label: 'Amount', sortable: true, right: true },
-  { key: 'totalPaid', label: 'Total paid', sortable: true, right: true }
-];
-const ariaSort = (key) =>
-  props.sortColumn !== key ? undefined : props.sortDirection === 'asc' ? 'ascending' : 'descending';
+defineProps({ rows: Array });
+defineEmits(['edit', 'add-funds']);
+const active = ref(null);
 </script>

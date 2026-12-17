@@ -38,3 +38,10 @@
   .mobile-tab[aria-current] { @apply text-paid; }
   .mobile-tab svg { @apply size-5; }
 }
+
+@layer components {
+  .receipt { @apply space-y-2 rounded-xl bg-paper p-4 text-sm text-navy; overflow-wrap: anywhere; }
+  .receipt p { @apply flex flex-wrap justify-between gap-2; }
+  .form-actions { @apply sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-rule bg-white py-3; }
+  .field { @apply min-w-0; }
+}

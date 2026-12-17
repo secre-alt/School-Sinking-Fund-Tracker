@@ -65,9 +65,8 @@ const emit = defineEmits(['navigate', 'add', 'batch', 'expense']);
 const sheet = ref('');
 const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'records', label: 'Contributions', icon: ListFilter },
+  { id: 'records', label: 'Transactions', icon: ListFilter },
   { id: 'students', label: 'Students', icon: UsersRound },
-  { id: 'expenses', label: 'Expenses', icon: Receipt },
   { id: 'settings', label: 'Settings', icon: Settings }
 ];
 const mobile = computed(() => [
@@ -75,7 +74,7 @@ const mobile = computed(() => [
   { ...pages[1], label: 'Records', active: props.view === 'records' },
   { id: 'add', sheet: 'Quick actions' },
   { ...pages[2], active: props.view === 'students' },
-  { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: ['expenses', 'settings'].includes(props.view) }
+  { id: 'more', sheet: 'More', label: 'More', icon: Menu, active: props.view === 'settings' }
 ]);
 const go = (id) => {
   sheet.value = '';

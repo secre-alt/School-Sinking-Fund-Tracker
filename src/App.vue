@@ -9,9 +9,8 @@
         <!-- Preserve search, pagination and filters when leaving a section. -->
         <div v-show="view !== 'dashboard'" class="panel">
           <RecordsView ref="records" v-show="view === 'records'" v-model:category="category"
-            @add="openAdd" @add-funds="addFunds" @edit="editContribution" />
+            @add="openAdd" @expense="openExpense" @add-funds="addFunds" @edit="editContribution" />
           <StudentsView v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
-          <ExpensesView ref="expenses" v-show="view === 'expenses'" />
           <SettingsView v-show="view === 'settings'" />
         </div>
       </main>
@@ -26,8 +25,9 @@
       </div>
     </div>
 
+    <ExpensesView ref="expenses" />
     <ContributionForm :show="showForm" :contribution="current" @close="showForm = false" />
-    <BatchForm :show="showBatch" :initial-category="category" @close="showBatch = false" />
+    <BatchForm :show="showBatch" :initial-category="activeFund" @close="showBatch = false" />
     <StudentHistoryModal :show="!!selectedStudent" :student="selectedStudent" @close="selectedStudent = ''" />
   </div>
 </template>
@@ -52,6 +52,10 @@ const studentCategory = ref('');
 const expenses = ref(null);
 const records = ref(null);
 const navigate = (id) => {
+  if (id === 'expenses') {
+    records.value.resetFilters('expense');
+    id = 'records';
+  }
   view.value = id;
   window.scrollTo(0, 0);
 };
@@ -59,10 +63,9 @@ const showStudents = (name) => {
   studentCategory.value = name;
   navigate('students');
 };
-const newExpense = () => {
-  navigate('expenses');
-  expenses.value.create();
-};
+const activeFund = computed(() => view.value === 'records' ? category.value : view.value === 'students' ? studentCategory.value : '');
+const openExpense = (entry) => expenses.value.open(entry);
+const newExpense = () => openExpense({ category: activeFund.value });
 const category = ref('');
 const showForm = ref(false);
 const showBatch = ref(false);
@@ -77,12 +80,12 @@ const openForm = (entry) => {
   current.value = entry;
   showForm.value = true;
 };
-const openAdd = () => openForm(null);
+const openAdd = () => openForm({ fundCategory: activeFund.value });
 const openBatch = () => { showBatch.value = true; };
 const addFunds = ({ studentName, fundCategory }) => openForm({ studentName, fundCategory, amount: '', date: today() });
 const editContribution = (entry) => openForm(entry);
 const selectCategory = (name) => {
-  records.value.resetSearch();
+  records.value.resetFilters();
   category.value = name;
   navigate('records');
 };
