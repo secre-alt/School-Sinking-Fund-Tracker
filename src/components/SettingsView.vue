@@ -1,17 +1,17 @@
 <template>
   <div class="space-y-10">
     <section aria-labelledby="account-title">
-      <h2 id="account-title" class="panel-title">Database account</h2>
+      <h2 id="account-title" class="panel-title">Private cloud access</h2>
       <template v-if="cloudConfigured">
-        <p class="mt-2 text-sm text-muted">Signed in as {{ userEmail }}. Financial records are private to this account and stored in Supabase.</p>
+        <p class="mt-2 text-sm text-muted">This device is using your school's private access code. Anyone with the code can view and edit this ledger.</p>
         <p v-if="cloudStatus === 'synced'" role="status" class="mt-2 text-sm text-paid">All changes are synced.</p>
         <p v-else-if="cloudStatus === 'pending' || cloudStatus === 'saving'" role="status" class="mt-2 text-sm text-muted">Syncing changes…</p>
         <p v-if="cloudError" role="alert" class="mt-2 text-sm text-danger">{{ cloudError }}</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <button v-if="cloudStatus === 'conflict'" type="button" class="btn-secondary" @click="$emit('reload-cloud')">Reload cloud copy</button>
-          <button v-else-if="cloudStatus === 'error'" type="button" class="btn-secondary" @click="$emit('retry-sync')">Retry sync</button>
+          <button v-else-if="cloudStatus === 'error' || cloudStatus === 'offline'" type="button" class="btn-secondary" @click="$emit('retry-sync')">Retry sync</button>
           <button v-else-if="cloudStatus === 'synced'" type="button" class="btn-secondary" @click="$emit('reload-cloud')">Refresh from cloud</button>
-          <button type="button" class="btn-secondary" @click="$emit('sign-out')">Sign out</button>
+          <button type="button" class="btn-secondary" @click="$emit('sign-out')">Lock records</button>
         </div>
       </template>
       <p v-else class="mt-2 text-sm text-muted">
@@ -94,7 +94,6 @@ defineProps({
   cloudConfigured: Boolean,
   cloudStatus: String,
   cloudError: String,
-  userEmail: String
 });
 defineEmits(['sign-out', 'retry-sync', 'reload-cloud']);
 
@@ -134,3 +133,4 @@ const confirmRestore = () => {
   notify('Backup restored');
 };
 </script>
+

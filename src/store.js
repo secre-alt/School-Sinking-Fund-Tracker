@@ -1,3 +1,4 @@
+import { supabaseConfigured } from './supabase';
 import { computed, reactive, ref, watch } from 'vue';
 import {
   BACKUP_APP, buildLedger, categorySummary, cleanName, nameKey, newId, sum, tidyCategories, tidyRecords, tidyTargets, uniqueNames
@@ -67,10 +68,23 @@ const read = (field) => {
   return items;
 };
 
-export const data = reactive(Object.fromEntries(Object.keys(KEYS).map((field) => [field, read(field)])));
+const emptyField = (field) => field === 'categories' ? [...DEFAULT_CATEGORIES] : field === 'targets' ? {} : [];
+export const data = reactive(Object.fromEntries(Object.keys(KEYS).map((field) =>
+  [field, supabaseConfigured ? emptyField(field) : read(field)]
+)));
+
+// Legacy browser records remain untouched until the user explicitly imports them.
+export const readLegacyBackup = () => {
+  if (localStorage.getItem('school-sinking-fund-cloud-owner')) return null;
+  const fields = Object.fromEntries(Object.keys(KEYS).map((field) => [field, read(field)]));
+  const hasRecords = fields.contributions.length || fields.students.length || fields.expenses.length ||
+    Object.keys(fields.targets).length || fields.categories.some((name) => !DEFAULT_CATEGORIES.includes(name));
+  return hasRecords ? { app: BACKUP_APP, version: 1, ...fields } : null;
+};
 
 Object.entries(KEYS).forEach(([field, key]) => {
   watch(() => data[field], (value) => {
+    if (supabaseConfigured) return;
     try {
       const next = JSON.stringify(value);
       if (localStorage.getItem(key) !== next) localStorage.setItem(key, next);
@@ -82,6 +96,7 @@ Object.entries(KEYS).forEach(([field, key]) => {
 
 // Another tab or the installed app saved something: take it, so this one can't overwrite it.
 window.addEventListener('storage', (event) => {
+  if (supabaseConfigured) return;
   const fields = Object.keys(KEYS).filter((field) => event.key === null || event.key === KEYS[field]);
   if (!fields.length) return;
   clearUndos();
@@ -214,3 +229,4 @@ export const restore = (backup) => {
   Object.assign(data, backup);
   storageWarning.value = '';
 };
+
