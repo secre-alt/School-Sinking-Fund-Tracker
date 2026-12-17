@@ -53,7 +53,7 @@
 
   <BaseDialog :show="!!sheet" :title="sheet" bottom @close="sheet = ''">
     <template v-if="sheet === 'Profile'">
-      <ReportDetails />
+      <ReportDetails compact />
     </template>
     <template v-else-if="sheet === 'Quick actions'">
       <button class="nav-item" @click="action('add')"><Plus />Add contribution</button>

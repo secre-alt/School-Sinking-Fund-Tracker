@@ -1,10 +1,10 @@
 <template>
   <div>
     <ProfileAvatar />
-    <h2 class="panel-title" tabindex="-1">Report details</h2>
-    <p class="mt-1 text-sm text-muted">Shown on printed reports. Saved on this device only.</p>
+    <h2 v-if="!compact" class="panel-title mt-6" tabindex="-1">Report details</h2>
+    <p v-if="!compact" class="mt-1 text-sm text-muted">Shown on printed reports. Saved on this device only.</p>
     <form ref="form" @submit.prevent>
-      <fieldset v-for="group in groups" :key="group.title" class="mt-6">
+      <fieldset v-for="group in groups" :key="group.title" class="mt-5">
         <legend class="mb-3 text-sm font-semibold text-muted">{{ group.title }}</legend>
         <div class="grid gap-4 sm:grid-cols-2">
           <div v-for="id in group.ids" :key="id" class="min-w-0">
@@ -41,6 +41,7 @@ const hints = {
   year: 'e.g. 2026–2027', treasurer: 'Full name', auditor: 'Full name'
 };
 const last = 'auditor';
+defineProps({ compact: Boolean });
 
 // The school year turns over in June.
 const now = new Date();
