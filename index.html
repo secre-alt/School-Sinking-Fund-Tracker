@@ -44,9 +44,36 @@
 
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+  <style>
+    .preloader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #f6f8fb; color: #475569; font: 14px system-ui, sans-serif; }
+    .preloader img { border-radius: 14px; }
+    .spinner { width: 28px; height: 28px; border: 3px solid #e0e6ee; border-top-color: #14213d; border-radius: 50%; }
+    [data-theme="dark"] .preloader { background: #0c1424; color: #b6c4d9; }
+    [data-theme="dark"] .spinner { border-color: #34435a; border-top-color: #d9e7ff; }
+    @media (prefers-reduced-motion: no-preference) {
+      .spinner { animation: spin .8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <!-- Preloader: visible until the app script loads and replaces it. -->
+  <div id="app">
+    <div class="preloader" role="status">
+      <img src="/icons/S-192x192.png" alt="" width="64" height="64" />
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="preloader-text">Loading…</span>
+    </div>
+  </div>
+  <script>
+    try {
+      var theme = (JSON.parse(localStorage.getItem('sinkingFundPreferences')) || {}).theme;
+      if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (e) { /* Storage may be disabled. */ }
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

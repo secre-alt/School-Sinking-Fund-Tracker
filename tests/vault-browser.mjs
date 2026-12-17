@@ -100,6 +100,20 @@ try {
   const recovery = await device(`${url}/#vault=${createdCode}`);
   await recovery.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
   assert.equal(await recovery.evaluate(() => localStorage.getItem('school-fund-vault-code-v1')), createdCode);
+  await recovery.addInitScript(() => {
+    window.sawIntro = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.intro')) window.sawIntro = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await recovery.context().route('https://example.supabase.co/**/fund_vault_read', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.fallback();
+  });
+  await recovery.reload();
+  await recovery.getByText('Opening your classroom', { exact: false }).waitFor();
+  await recovery.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
+  assert.equal(await recovery.evaluate(() => window.sawIntro), false);
   console.log('Private code, sync, conflict, QR creation, download and recovery checks passed.');
 } finally {
   await browser?.close();

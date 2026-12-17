@@ -4,6 +4,7 @@
       Supabase is only partly configured. Set both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, or remove both to use local-only mode.
     </p>
   </div>
+  <AppSkeleton v-else-if="cloudConfigured && restoring" />
   <CloudAccess v-else-if="cloudConfigured && !vaultReady" :busy="vaultBusy" :error="cloudError"
     :has-legacy="legacyAvailable" :can-reopen="canReopen" @reopen="reopen" @create="createClassroom" />
   <div v-else class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
@@ -67,6 +68,7 @@ import FundsView from './components/FundsView.vue';
 import ReportsView from './components/ReportsView.vue';
 import SettingsView from './components/SettingsView.vue';
 import ContributionForm from './components/ContributionForm.vue';
+import AppSkeleton from './components/AppSkeleton.vue';
 import BatchForm from './components/BatchForm.vue';
 import StudentHistoryModal from './components/StudentHistoryModal.vue';
 import { categories, storageWarning, toast, undos } from './store';
@@ -77,7 +79,7 @@ const view = ref('dashboard');
 const cloudConfigured = supabaseConfigured;
 const supabaseConfigIncomplete = supabaseConfigIsIncomplete;
 const {
-  ready: vaultReady, busy: vaultBusy, status: cloudStatus, error: cloudError,
+  ready: vaultReady, restoring, busy: vaultBusy, status: cloudStatus, error: cloudError,
   canImport, legacyAvailable, accessCode, canReopen, reopen, create, retry, reload: reloadCloud, lock, importLegacy
 } = useVault();
 const retrySync = retry;

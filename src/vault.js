@@ -35,6 +35,14 @@ export function useVault() {
   // Set when a saved or scanned classroom could not be reached, so it can be retried.
   const canReopen = ref(false);
   let pending = null;
+  // A classroom from the recovery link or remembered on this device, to open on load.
+  const startingCode = () => {
+    const qrCode = new URLSearchParams(window.location.hash.slice(1)).get('vault');
+    if (validCode(qrCode)) return qrCode;
+    try { return localStorage.getItem(rememberedKey); } catch { return null; }
+  };
+  // Known before the first render, so the get started screens never flash on reload.
+  const restoring = ref(Boolean(supabase && startingCode()));
   let code = '', cacheKey = '', remember = false, revision = 0, synced = '';
   let timer, writing = false, initializing = false;
   const cache = () => {
@@ -251,19 +259,13 @@ export function useVault() {
   onMounted(() => {
     window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('online', onOnline);
-    const qrCode = new URLSearchParams(window.location.hash.slice(1)).get('vault');
-    if (validCode(qrCode)) {
-      unlock({ code: qrCode, remember: true });
-      return;
-    }
-    let saved;
-    try { saved = localStorage.getItem(rememberedKey); } catch { return; }
-    if (saved && supabase) unlock({ code: saved, remember: true });
+    const saved = startingCode();
+    if (saved && supabase) unlock({ code: saved, remember: true }).finally(() => { restoring.value = false; });
   });
   onBeforeUnmount(() => {
     clearTimeout(timer);
     window.removeEventListener('beforeunload', beforeUnload);
     window.removeEventListener('online', onOnline);
   });
-  return { ready, busy, status, error, canImport, legacyAvailable, accessCode, canReopen, reopen, unlock, create, retry, reload, lock, importLegacy };
+  return { ready, restoring, busy, status, error, canImport, legacyAvailable, accessCode, canReopen, reopen, unlock, create, retry, reload, lock, importLegacy };
 }
