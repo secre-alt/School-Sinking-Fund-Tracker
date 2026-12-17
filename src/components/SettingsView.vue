@@ -35,6 +35,14 @@
     <section>
       <h2 class="panel-title">About</h2>
       <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · Financial records are stored locally.</p>
+      <nav aria-label="Social media" class="mt-4 flex gap-2">
+        <a v-for="social in socials" :key="social.label" :href="social.href" :aria-label="social.label" :title="social.label"
+          target="_blank" rel="noopener noreferrer"
+          class="flex size-11 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-action hover:bg-paper hover:text-action">
+          <component :is="social.icon" class="size-5" aria-hidden="true" />
+        </a>
+      </nav>
+      <p class="mt-4 text-xs text-muted">© {{ new Date().getFullYear() }} secre-alt. All rights reserved.</p>
     </section>
     <BaseDialog :show="!!pending" title="Replace all records?" @close="pending = null">
       <template v-if="pending">
@@ -53,7 +61,7 @@
 <script setup>
 import { ref } from 'vue';
 import BaseDialog from './BaseDialog.vue';
-import { Monitor, Moon, Sun } from 'lucide-vue-next';
+import { Facebook, Github, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
 import { version } from '../../package.json';
 import { profile, theme, fields, preferenceError } from '../preferences';
 import { backupJson, data, ledger, notify, restore } from '../store';
@@ -65,6 +73,12 @@ const themes = [
   { id: 'system', label: 'System', icon: Monitor },
   { id: 'light', label: 'Light', icon: Sun },
   { id: 'dark', label: 'Dark', icon: Moon }
+];
+const socials = [
+  { label: 'Facebook', href: 'https://facebook.com/rencruxx', icon: Facebook },
+  { label: 'Instagram', href: 'https://www.instagram.com/secre_official', icon: Instagram },
+  { label: 'GitHub', href: 'https://github.com/secre-alt', icon: Github },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/eldren-dela-cruz-8a0858335', icon: Linkedin }
 ];
 const fileInput = ref(null);
 const fileError = ref('');

@@ -33,10 +33,23 @@
   .nav-item { @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-action; }
   .nav-item[aria-current] { @apply bg-navy text-white; }
   .nav-item svg { @apply size-5; }
-  .mobile-nav { padding-bottom: env(safe-area-inset-bottom); }
-  .mobile-tab { @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted; }
-  .mobile-tab[aria-current] { @apply text-paid; }
+  .mobile-nav {
+    @apply fixed inset-x-0 bottom-0 z-30 px-5 pt-3 lg:hidden;
+    padding-bottom: calc(.75rem + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .mobile-nav-pill {
+    @apply pointer-events-auto mx-auto grid min-h-[76px] max-w-md grid-cols-5 items-center rounded-full border border-white/20 bg-slate-950/65 px-2;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, .28), inset 0 1px 0 rgba(255, 255, 255, .12);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+  .mobile-tab { @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/70; }
+  .mobile-tab[aria-current] { @apply text-white; }
   .mobile-tab svg { @apply size-5; }
+  .mobile-tab-action { @apply relative; }
+  .mobile-add-button { @apply -mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-paper; }
+  .mobile-add-button svg { @apply size-6; }
 }
 
 @layer components {

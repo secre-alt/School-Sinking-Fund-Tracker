@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
+  <div class="flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60">
     <div class="mx-auto w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8 xl:px-10">
       <a href="#workspace" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
       <Header :view="view" @navigate="navigate" @add="openAdd" @batch="openBatch" @expense="newExpense" />
@@ -18,9 +18,7 @@
         </div>
       </main>
     </div>
-    <Footer />
-
-    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex flex-col items-center gap-2 px-4">
+    <div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex flex-col items-center gap-2 px-4">
       <p v-if="toast" class="max-w-full [overflow-wrap:anywhere] rounded bg-slate-800 px-4 py-3 text-sm text-white shadow-lg">{{ toast }}</p>
       <div v-if="undo" class="pointer-events-auto flex max-w-full items-center gap-4 rounded bg-slate-800 px-4 py-1 text-sm text-white shadow-lg">
         <p class="min-w-0 [overflow-wrap:anywhere] py-1">{{ undo.message }}</p>
@@ -38,7 +36,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import Header from './components/Header.vue';
-import Footer from './components/Footer.vue';
 import DashboardView from './components/DashboardView.vue';
 import RecordsView from './components/RecordsView.vue';
 import StudentsView from './components/StudentsView.vue';

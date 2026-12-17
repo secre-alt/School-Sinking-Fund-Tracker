@@ -20,12 +20,15 @@
     </div>
   </aside>
 
-  <nav aria-label="Mobile" class="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-rule bg-surface lg:hidden">
-    <button v-for="item in mobile" :key="item.id" class="mobile-tab"
-      :aria-current="item.active ? 'page' : undefined" @click="item.sheet ? sheet = item.sheet : go(item.id)">
-      <span v-if="item.id === 'add'" class="rounded-full bg-navy p-3 text-white"><Plus /><span class="sr-only">Quick actions</span></span>
-      <template v-else><component :is="item.icon" />{{ item.label }}</template>
-    </button>
+  <nav aria-label="Mobile" class="mobile-nav lg:hidden">
+    <div class="mobile-nav-pill">
+      <button v-for="item in mobile" :key="item.id" class="mobile-tab"
+        :class="item.id === 'add' && 'mobile-tab-action'"
+        :aria-current="item.active ? 'page' : undefined" @click="item.sheet ? sheet = item.sheet : go(item.id)">
+        <span v-if="item.id === 'add'" class="mobile-add-button"><Plus /><span class="sr-only">Quick actions</span></span>
+        <template v-else><component :is="item.icon" />{{ item.label }}</template>
+      </button>
+    </div>
   </nav>
 
   <header class="mb-5 flex items-center justify-between gap-2 sm:mb-7">
