@@ -20,7 +20,7 @@
     </div>
   </aside>
 
-  <nav aria-label="Mobile" class="mobile-nav lg:hidden">
+  <nav v-show="!typing" aria-label="Mobile" class="mobile-nav lg:hidden">
     <div class="mobile-nav-pill">
       <!-- One highlight that glides to the current tab. -->
       <span aria-hidden="true" class="mobile-indicator" :style="{ transform: `translateX(${activeTab * 100}%)` }"><span></span></span>
@@ -63,6 +63,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue';
+import { useKeyboardOpen } from '../keyboard';
 import { ArrowUpRight, FileText, Layers, HardDrive, Info, LayoutDashboard, ListFilter, Menu, Plus, Receipt, Settings, UsersRound, Wallet } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
 import { supabaseConfigured } from '../supabase';
@@ -70,6 +71,7 @@ import { supabaseConfigured } from '../supabase';
 const props = defineProps({ view: String });
 const emit = defineEmits(['navigate', 'add', 'batch', 'expense']);
 const sheet = ref('');
+const typing = useKeyboardOpen();
 const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'records', label: 'Transactions', icon: ListFilter },

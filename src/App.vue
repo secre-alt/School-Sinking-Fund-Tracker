@@ -32,7 +32,7 @@
           <StudentsView class="page-view" ref="studentList" @payment="addFunds" @batch="openBatch" v-show="view === 'students'" v-model:category="studentCategory" @history="selectedStudent = $event" />
           <FundsView class="page-view" v-if="view === 'funds'" @transactions="selectCategory" @students="showStudents" @report="showReport" />
           <ReportsView class="page-view" v-if="view === 'reports'" :initial-fund="reportFund" />
-          <SettingsView class="page-view" v-show="view === 'settings'"
+          <SettingsView class="page-view" ref="settings" v-show="view === 'settings'" :active="view === 'settings'"
             :cloud-configured="cloudConfigured" :cloud-status="cloudStatus" :cloud-error="cloudError"
             :access-code="accessCode" :access-qr-url="accessQrUrl"
             @sign-out="lock" @retry-sync="retry"
@@ -85,6 +85,7 @@ const {
 const retrySync = retry;
 const signOut = lock;
 const studentList = ref(null);
+const settings = ref(null);
 const studentCategory = ref('');
 const expenses = ref(null);
 const records = ref(null);
@@ -154,7 +155,11 @@ const accessQrUrl = computed(() => accessCode.value
   : '');
 const createClassroom = async (importExisting) => {
   await create(importExisting);
-  if (vaultReady.value) navigate('settings');
+  if (!vaultReady.value) return;
+  navigate('settings');
+  // A new classroom goes straight to its recovery QR.
+  await nextTick();
+  settings.value.open('cloud');
 };
 </script>
 

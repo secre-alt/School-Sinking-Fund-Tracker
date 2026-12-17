@@ -182,3 +182,8 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
   dialog.sheet[open] { animation: sheet-up 340ms cubic-bezier(.32, .72, 0, 1); }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
+
+/* One clear ring on the field being edited, instead of a border inside an outline. */
+.field:focus, .field:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; border-color: transparent; box-shadow: none; }
+[data-theme="dark"] .field:focus { outline-color: #86cafa; border-color: transparent; }
+.field::placeholder { color: var(--muted, #475569); opacity: .9; }

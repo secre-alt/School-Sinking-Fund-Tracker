@@ -1,7 +1,20 @@
 <template>
-  <div class="space-y-10">
-    <section aria-labelledby="account-title">
-      <h2 id="account-title" class="panel-title">Private cloud access</h2>
+  <div ref="root" class="lg:space-y-10">
+    <!-- Phones and tablets: a menu that opens one group at a time. -->
+    <nav v-if="compact && !section" aria-label="Settings" class="-my-2 divide-y divide-rule">
+      <button v-for="item in menu" :key="item.id" type="button" class="flex min-h-[4rem] w-full items-center gap-3 py-2 text-left"
+        :data-section="item.id" @click="open(item.id)">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-paper text-action"><component :is="item.icon" class="size-5" aria-hidden="true" /></span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold">{{ item.label }}</span>
+          <span class="block text-sm text-muted">{{ item.hint }}</span>
+        </span>
+        <ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
+      </button>
+    </nav>
+    <button v-if="compact && section" type="button" class="link -ml-1 mb-2 gap-1" @click="back"><ChevronLeft class="size-4" />All settings</button>
+    <section v-show="shows('cloud')" aria-labelledby="account-title">
+      <h2 id="account-title" class="panel-title" tabindex="-1">Private cloud access</h2>
       <template v-if="cloudConfigured">
         <p class="mt-2 text-sm text-muted">No account is needed. Anyone with this classroom's private QR or code can view and edit its ledger.</p>
         <ClassroomQr v-if="accessCode" :url="accessQrUrl" />
@@ -20,8 +33,8 @@
       </p>
     </section>
 
-    <section>
-      <h2 class="panel-title">Appearance</h2>
+    <section v-show="shows('appearance')">
+      <h2 class="panel-title" tabindex="-1">Appearance</h2>
       <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Theme">
         <button v-for="item in themes" :key="item.id" :aria-pressed="theme === item.id" class="gap-2"
           :class="theme === item.id ? 'btn-primary' : 'btn-secondary'" @click="theme = item.id">
@@ -30,18 +43,11 @@
       </div>
       <p v-if="preferenceError" role="alert" class="mt-2 text-sm text-danger">{{ preferenceError }}</p>
     </section>
-    <section>
-      <h2 class="panel-title">Organization and signatures</h2>
-      <p class="mb-4 text-sm text-muted">Optional details appear on printed reports. Settings save automatically in this browser and stay separate from financial backups.</p>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label v-for="(label, id) in fields" :key="id" class="min-w-0">
-          <span class="label">{{ label }}</span>
-          <input v-model.trim="profile[id]" class="field" maxlength="120" />
-        </label>
-      </div>
+    <section v-show="shows('details')">
+      <ReportDetails />
     </section>
-    <section aria-labelledby="backup-title">
-      <h2 id="backup-title" class="panel-title">Backup</h2>
+    <section v-show="shows('backup')" aria-labelledby="backup-title">
+      <h2 id="backup-title" class="panel-title" tabindex="-1">Backup</h2>
       <p class="mt-2 text-sm text-muted">
         {{ cloudConfigured ? 'Records sync automatically to the classroom cloud ledger. Download a JSON backup for an additional copy.' : 'Records stay in this browser only. Keep a backup file somewhere safe, such as your email or Drive.' }}
       </p>
@@ -54,8 +60,8 @@
       <p v-if="fileError" role="alert" class="mt-2 text-sm text-danger">{{ fileError }}</p>
     </section>
 
-    <section>
-      <h2 class="panel-title">About</h2>
+    <section v-show="shows('about')">
+      <h2 class="panel-title" tabindex="-1">About</h2>
       <p class="mt-1 text-sm text-muted">School Sinking Fund Tracker · v{{ version }} · {{ cloudConfigured ? 'Financial records are synced to a private classroom ledger.' : 'Financial records are stored locally.' }}</p>
       <nav aria-label="Social media" class="mt-4 flex gap-2">
         <a v-for="social in socials" :key="social.label" :href="social.href" :aria-label="social.label" :title="social.label"
@@ -81,18 +87,20 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import BaseDialog from './BaseDialog.vue';
 import ClassroomQr from './ClassroomQr.vue';
-import { Facebook, Github, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
+import ReportDetails from './ReportDetails.vue';
+import { ChevronLeft, ChevronRight, Cloud, DatabaseBackup, Facebook, FileSignature, Github, Info, Instagram, Linkedin, Monitor, Moon, Sun } from 'lucide-vue-next';
 import { version } from '../../package.json';
-import { profile, theme, fields, preferenceError } from '../preferences';
+import { theme, preferenceError } from '../preferences';
 import { backupJson, data, ledger, notify, restore } from '../store';
 import { today } from '../utils/formatters';
 import { download } from '../utils/files';
 import { parseBackup, toCsv } from '../utils/ledger';
 
-defineProps({
+const props = defineProps({
+  active: Boolean,
   cloudConfigured: Boolean,
   cloudStatus: String,
   cloudError: String,
@@ -100,6 +108,44 @@ defineProps({
   accessQrUrl: String
 });
 defineEmits(['sign-out', 'retry-sync', 'reload-cloud']);
+
+const menu = computed(() => [
+  { id: 'cloud', label: 'Cloud access', hint: props.cloudConfigured ? 'Recovery QR, sync and lock' : 'Saved in this browser only', icon: Cloud },
+  { id: 'appearance', label: 'Appearance', hint: 'System, light or dark', icon: Sun },
+  { id: 'details', label: 'Report details', hint: 'School, organization and signatures', icon: FileSignature },
+  { id: 'backup', label: 'Backup', hint: 'Download, restore or export', icon: DatabaseBackup },
+  { id: 'about', label: 'About', hint: 'Version and links', icon: Info }
+]);
+const media = window.matchMedia('(max-width: 1023px)');
+const compact = ref(media.matches);
+const section = ref('');
+const root = ref(null);
+const shows = (id) => !compact.value || section.value === id;
+// Each opened group gets a history entry, so the phone's Back button returns to the menu.
+const open = async (id) => {
+  if (!compact.value) return;
+  if (section.value !== id) window.history.pushState({ settings: id }, '');
+  section.value = id;
+  window.scrollTo(0, 0);
+  await nextTick();
+  [...root.value.querySelectorAll('section h2')].find((el) => el.offsetParent)?.focus({ preventScroll: true });
+};
+const back = () => {
+  if (window.history.state?.settings) window.history.back();
+  else section.value = '';
+};
+const onPop = () => { section.value = window.history.state?.settings || ''; };
+const onResize = (event) => { compact.value = event.matches; };
+window.addEventListener('popstate', onPop);
+media.addEventListener('change', onResize);
+onBeforeUnmount(() => {
+  window.removeEventListener('popstate', onPop);
+  media.removeEventListener('change', onResize);
+});
+watch(() => props.active, (active) => {
+  if (!active && section.value) { back(); section.value = ''; }
+});
+defineExpose({ open });
 
 const themes = [
   { id: 'system', label: 'System', icon: Monitor },
