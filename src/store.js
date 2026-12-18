@@ -166,7 +166,16 @@ export const addStudents = (names) => {
   return data.students.length - before;
 };
 export const removeStudent = (name) => {
+  const index = data.students.findIndex((n) => nameKey(n) === nameKey(name));
   data.students = data.students.filter((n) => nameKey(n) !== nameKey(name));
+  return index;
+};
+// Puts a removed student back where they were, unless the name has been added again since.
+export const restoreStudent = (name, index) => {
+  if (data.students.some((n) => nameKey(n) === nameKey(name))) return;
+  const next = [...data.students];
+  next.splice(Math.min(index, next.length), 0, name);
+  data.students = next;
 };
 export const renameStudent = (from, to) => {
   const next = cleanName(to);

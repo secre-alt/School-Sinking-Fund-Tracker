@@ -5,6 +5,13 @@ export const currentVersion = version;
 
 export const changelog = [
   {
+    version: '1.2.0',
+    date: 'December 18, 2026',
+    items: [
+      { title: 'Faster class list', text: 'Type a name and press Enter to add a student, or paste a whole list at once. Removing a student can be undone.' }
+    ]
+  },
+  {
     version: '1.1.0',
     date: 'December 18, 2026',
     items: [
