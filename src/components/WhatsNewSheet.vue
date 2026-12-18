@@ -1,7 +1,7 @@
 <template>
   <BaseDialog :show="showWhatsNew" title="What's new" bottom @close="closeWhatsNew">
     <div class="max-h-[60dvh] space-y-6 overflow-y-auto pr-1">
-      <section v-for="entry in changelog" :key="entry.version" :aria-label="`Version ${entry.version}`">
+      <section v-for="entry in notes" :key="entry.version" :aria-label="`Version ${entry.version}`">
         <p class="text-xs font-semibold uppercase tracking-wide text-muted">Version {{ entry.version }} · {{ entry.date }}</p>
         <ul class="mt-2 space-y-3">
           <li v-for="item in entry.items" :key="item.title" class="flex gap-3">
@@ -18,6 +18,5 @@
 <script setup>
 import { Sparkles } from 'lucide-vue-next';
 import BaseDialog from './BaseDialog.vue';
-import { changelog } from '../changelog';
-import { closeWhatsNew, showWhatsNew } from '../whatsNew';
+import { closeWhatsNew, notes, showWhatsNew } from '../whatsNew';
 </script>

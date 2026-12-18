@@ -5,6 +5,15 @@ export const currentVersion = version;
 
 export const changelog = [
   {
+    version: '1.1.0',
+    date: 'December 18, 2026',
+    items: [
+      { title: 'Animated characters', text: 'Your profile character now blinks and moves a little. Devices set to reduce motion show a still picture.' },
+      { title: "What's new", text: 'After an update you see what changed. You can reopen the notes any time from Settings > About.' },
+      { title: 'Profile ring', text: 'The profile picture in the header has a thin ring, so it looks tappable.' }
+    ]
+  },
+  {
     version: '1.0.0',
     date: 'December 18, 2026',
     items: [
