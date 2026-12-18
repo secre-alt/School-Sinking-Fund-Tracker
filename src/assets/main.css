@@ -190,3 +190,7 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 
 [data-theme="dark"] .dark-accent { color: #6cb8ff !important; }
 .field[aria-invalid="true"] { outline: 2px solid var(--danger, #b91c1c); outline-offset: -2px; }
+
+/* A hairline ring with a small gap, so the picture reads as a button without looking heavy. */
+.avatar-ring { border: 1px solid color-mix(in srgb, var(--line, #94a3b8) 80%, transparent) !important; padding: 3px !important; background: transparent !important; }
+.avatar-ring img { border-radius: 9999px; }
